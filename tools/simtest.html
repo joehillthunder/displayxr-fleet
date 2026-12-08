@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><body><pre id="out">running</pre>
+<script type="module">
+// Headless check of the simulation alone: chrome --headless --dump-dom http://localhost:8812/tools/simtest.html?h=2
+import { Fleet } from '../js/sim/fleet.js';
+import { coverageStats } from '../js/sim/city.js';
+const q = new URLSearchParams(location.search);
+const f = new Fleet(+(q.get('seed') || 7));
+const lines = [];
+lines.push('coverage ' + JSON.stringify(coverageStats(f.city)));
+const t0 = performance.now();
+f.preroll(900);
+lines.push('ai sigma ' + f.ai.var.map((v) => Math.sqrt(v).toFixed(3)).join(' ') + ' w0 ' + f.ai.models.map((m) => Array.from(m.w).map((x) => x.toFixed(2)).join(',')).join(' | '));
+const H = +(q.get('h') || 2) * 3600;
+for (let i = 0; i < H; i++) f.step();
+lines.push('ms ' + Math.round(performance.now() - t0));
+const s = f.stats(); delete s.levels;
+lines.push('stats ' + JSON.stringify(s, (k, v) => typeof v === 'number' ? +v.toFixed(3) : v));
+lines.push('episodes ' + f.episodes.map((e) => `${e.name}:${e.type} start${e.startT} flag${e.flagT == null ? '-' : e.flagT - e.startT} cause=${e.cause} dtc${e.dtcT == null ? '-' : e.dtcT - e.startT} disp${e.dispatchT == null ? '-' : e.dispatchT - e.startT} rep${e.repairT == null ? '-' : e.repairT - e.startT}`).join('\n  '));
+const kinds = {}; for (const e of f.events) kinds[e.kind] = (kinds[e.kind] || 0) + 1;
+lines.push('events ' + JSON.stringify(kinds));
+lines.push(f.events.slice(-25).map((e) => `[${e.t}] ${e.kind}: ${e.text}`).join('\n'));
+document.getElementById('out').textContent = lines.join('\n');
+</script>

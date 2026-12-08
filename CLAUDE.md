@@ -1,0 +1,65 @@
+# CLAUDE.md
+
+This is a concept demo: OBD-II fleet telematics over multi-profile eSIM, in glasses-free 3D on
+DisplayXR. A simulated 24-vehicle fleet does three things:
+- AI predicts engine faults from PIDs before the DTC,
+- an SGP.32-style eIM switches eSIM profiles using a coverage map the fleet learns itself,
+- telemetry adapts to the AI's risk level.
+
+It's a static site with no build step (served from `main` root by GitHub Pages, `.nojekyll`). It
+was created 2026-12-07 at the user's request: "obd fleet management data visualization, make it
+smart, targeting esim use case".
+
+The render/XR plumbing in `js/main.js` is copied from `displayxr-datarobot` (itself from
+`displayxr-flight-lines`, panel-verified). Read flight-lines' CLAUDE.md for the reasoning behind
+each DisplayXR rule.
+
+## Honesty rules
+
+- **The fleet, city, carriers and faults are simulated; say so.**
+  - The carriers are "Carrier A/B/C".
+  - Use no real carrier, eSIM vendor or telematics brand names or logos.
+  - Keep the footer and README disclaimers.
+- **The AI never reads `v.fault`.** `ai.js` sees only `v.pid` and the operating point. Keep it that
+  way: the "caught before the DTC" claim depends on it.
+- **No hard-coded results.** Every number on the page comes from `Fleet.stats()` or live state. If
+  you change the sim, rerun `tools/simtest.html` and quote what it prints.
+  - Last run, 2026-12-07, 3 sim-hours, seeds 7 and 3: 74 of 74 faults flagged, diagnosis right on
+    all of them, 0 false alarms, 0 missed.
+  - Average warning before the DTC: 7.3 and 9.3 min.
+  - Smart eSIM connected 98.1% against 77.9% and 81.1% for a single carrier; about 90% less data
+    than always-on.
+- Payload sizes and per-MB rates are assumptions; they're stated in the README. Keep them labelled
+  "illustrative".
+
+## DisplayXR rules (don't break these)
+
+- Keep one inline-3D session and one canvas for the life of the page.
+- No CSS `filter`, `opacity`, `backdrop-filter` or shadow on the canvas or its ancestors.
+  Overlays use plain `rgba` tints and `data-inline3d-overlay`.
+- Cover the canvas until `handle.firstWoven` (and until the warm-up ends), then hard-cut it.
+- Validate views before clearing; replay the last good frame. Clamp the side-by-side buffer to GPU limits.
+- **Units are metres** on a 0.12 m virtual display. z = 0 is the glass, +z toward the viewer.
+  - The map sits at z = -0.036, tilted 0.88 rad.
+  - The tallest risk column (`COL_MAX`) at the near edge stays under about 2 cm of pop-out.
+  - Drag yaw is clamped to ±0.6 rad for that reason.
+- Move content, never the eyes. Picking uses `pickCam` (midpoint between the eyes).
+- Labels are sprites with `depthTest: false`, drawn last.
+- Log `[fleet] firstWoven woven=… confirmed=…` and `[fleet] frames=…` every 5 s; displayxr-compat parses both.
+
+## Testing
+
+- **Serve:** `python -m http.server 8847 --bind 127.0.0.1`, or `tools/serve.ps1`. Port 8812 is
+  taken by another session's listener.
+- **Sim only:** open `tools/simtest.html?h=3&seed=7` and read `#out`.
+- **Smoke test:** `pwsh -NoProfile -File tools/smoke.ps1 -Base http://127.0.0.1:8847/ -Out <dir> -Port 9473 -Extra "&nosway&mono"`.
+  The first lens can time out on a cold CDN cache; rerun it.
+- **Panel:** `powershell -NoProfile -ExecutionPolicy Bypass -File ..\displayxr-compat\scripts\run-demo.ps1 -Demo <url> -Seconds 45`.
+  It goes fullscreen on the user's screen, so ask first.
+
+Report only what a log or tool actually printed.
+
+## Conventions
+
+ES modules, 2-space indent, a block comment at the top of each file, no dependencies beyond the
+pinned CDN imports. Commit to `main`; end commit messages with the session's Co-Authored-By line.

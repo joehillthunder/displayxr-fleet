@@ -1,0 +1,8 @@
+{
+  "id": "fleet",
+  "title": "Smart Fleet 3D (OBD-II telematics over eSIM, concept)",
+  "wing": "AI",
+  "blurb": "A simulated 24-vehicle fleet: AI predicts engine failures from OBD-II data before the trouble code sets, and multi-profile eSIM learns coverage and switches carriers ahead of dead zones, in glasses-free 3D.",
+  "status": "beta",
+  "sdk": { "three": "0.161.0", "@displayxr/inline3d": "1.45.1" }
+}

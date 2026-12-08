@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Fleet 3D: OBD-II telematics over eSIM (DisplayXR concept)</title>
+<meta name="description" content="A concept demo: a 24-vehicle fleet's OBD-II data with AI that predicts failures before the trouble code sets, and multi-profile eSIM connectivity that learns coverage and switches carriers ahead of dead zones, in glasses-free 3D on DisplayXR.">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --panel: #0b111d;
+    --panel-2: #111a2b;
+    --line: #1f2c44;
+    --text: #e8eef9;
+    --muted: #8d9bb5;
+    --accent: #5fb4ff;
+    --accent-2: #8ef0d0;
+    --ok: #4ade80;
+    --watch: #fbbf24;
+    --alert: #f43f5e;
+    --svc: #60a5fa;
+    --cA: #2dd4bf;
+    --cB: #a78bfa;
+    --cC: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 18px 16px 56px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .01em; }
+  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 small { font-size: 15px; font-weight: 500; color: var(--muted); }
+  #status { font-size: 13px; color: var(--muted); }
+  #status[data-kind="ok"]::before { content: "● "; color: var(--ok); }
+  #status[data-kind="warn"]::before { content: "● "; color: var(--watch); }
+
+  .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1150px) { .layout { grid-template-columns: minmax(0, 1fr) 410px; } }
+
+  /* The woven canvas stays visually bare: no border, radius, shadow, filter, opacity or background
+     on it or any ancestor; will-change from first paint. */
+  .stage-wrap { position: relative; }
+  #stage { display: block; width: 100%; aspect-ratio: 16 / 9; will-change: transform; touch-action: none; cursor: grab; }
+  #stage.hovering { cursor: pointer; }
+  #stage.dragging { cursor: grabbing; }
+  #cover { position: absolute; inset: 0; background: var(--bg); display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+  #cover .box { width: min(440px, 80%); text-align: center; }
+  #cover .bar { height: 6px; border-radius: 3px; background: #1a2539; margin-top: 10px; overflow: hidden; }
+  #cover .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .pill { position: absolute; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #hover { left: 12px; bottom: 12px; max-width: calc(100% - 24px); }
+  #clock { right: 12px; top: 12px; }
+  #legend { left: 12px; top: 12px; border-radius: 10px; line-height: 1.7; }
+  #legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 5px 0 10px; vertical-align: 0; }
+  #legend i:first-child { margin-left: 0; }
+  .pill[hidden] { display: none; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: var(--panel-2); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  button, select { touch-action: manipulation; font: inherit; font-size: 14px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; }
+  button { cursor: pointer; }
+  button:hover { border-color: #33496e; }
+  button[aria-pressed="true"] { background: #1b3557; color: #fff; }
+  button.warn { border-color: #5a2a36; }
+  label.slider { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  label.slider input { width: 110px; }
+  kbd { font: 11.5px ui-monospace, Consolas, monospace; background: #172235; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+  /* ---- story strip under the stage ---- */
+  #story { margin-top: 12px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .card h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .card .hero { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .card .vs { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card .vs b { color: var(--text); font-weight: 600; }
+  .bars { margin-top: 6px; display: grid; gap: 3px; }
+  .bars div { display: grid; grid-template-columns: 82px 1fr 52px; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+  .bars .t { height: 7px; border-radius: 4px; background: #141e31; position: relative; overflow: hidden; }
+  .bars .t i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+  .bars .v { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* ---- side panel ---- */
+  #info { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  #info h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 16px 0 8px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  #info h2:first-child { margin-top: 0; }
+  #info p { margin: 0 0 8px; font-size: 14px; }
+  .muted { color: var(--muted); }
+  dl.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 0; }
+  dl.grid dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  dl.grid dd { margin: 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  dl.grid .wide { grid-column: 1 / -1; }
+  .big { font-size: 20px; font-weight: 700; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .x { margin-left: auto; padding: 3px 9px; font-size: 12.5px; }
+
+  #feed-filter { margin-left: auto; display: inline-flex; gap: 4px; text-transform: none; letter-spacing: 0; }
+  #feed-filter button { padding: 2px 8px; font-size: 12px; border-radius: 6px; }
+  #feed { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; font-size: 13px; }
+  #feed li { padding: 6px 0 6px 10px; border-left: 3px solid var(--line); margin-bottom: 4px; cursor: pointer; }
+  #feed li:hover { background: #0f1828; }
+  #feed li .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; font-size: 12px; }
+  #feed li[data-k="ai"], #feed li[data-k="dispatch"] { border-left-color: var(--alert); }
+  #feed li[data-k="watch"] { border-left-color: var(--watch); }
+  #feed li[data-k="dtc"] { border-left-color: #b91c1c; }
+  #feed li[data-k="repair"], #feed li[data-k="service"] { border-left-color: var(--svc); }
+  #feed li[data-k="esim"] { border-left-color: var(--cA); }
+
+  /* vehicle card */
+  #vehicle[hidden] { display: none; }
+  .pids { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .pid { font-size: 12px; color: var(--muted); }
+  .pid b { display: block; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pid canvas { display: block; width: 100%; height: 28px; margin-top: 2px; }
+  .risk { display: grid; grid-template-columns: 128px 1fr 40px; gap: 4px 8px; align-items: center; font-size: 12.5px; }
+  .risk .t { height: 8px; border-radius: 4px; background: #141e31; position: relative; overflow: hidden; }
+  .risk .t i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+  .risk .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .profiles { display: grid; gap: 4px; font-size: 12.5px; }
+  .profiles div { display: grid; grid-template-columns: 18px 92px 1fr 64px; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 6px; }
+  .profiles div.on { background: #13203a; }
+  .profiles .t { height: 6px; border-radius: 3px; background: #141e31; position: relative; overflow: hidden; }
+  .profiles .t i { position: absolute; inset: 0 auto 0 0; }
+  .profiles .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .forecast { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #1b1420; border: 1px solid #4a2333; font-size: 13.5px; }
+  .forecast.ok { background: #0f1c18; border-color: #1f4436; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .actions button, .actions select { font-size: 13px; padding: 5px 9px; }
+
+  footer { margin-top: 22px; font-size: 12.5px; color: var(--muted); }
+  footer p { margin: 4px 0; }
+
+  /* ---- full view ---- */
+  #fill-bar { display: none; position: fixed; top: 12px; right: 12px; z-index: 10; gap: 6px; padding: 6px; border-radius: 12px; background: rgba(0, 0, 0, .7); }
+  #fill-bar button { background: rgba(17, 26, 43, .9); padding: 9px 14px; font-size: 15px; }
+  #fill-bar button[aria-pressed="true"] { background: #1b3557; }
+  body.fill { overflow: hidden; }
+  body.fill .wrap { max-width: none; padding: 0; }
+  body.fill header, body.fill .toolbar, body.fill #story, body.fill footer, body.fill #info, body.fill #clock { display: none; }
+  body.fill .layout { display: block; }
+  body.fill #stage { width: 100vw; height: 100vh; aspect-ratio: auto; }
+  body.fill #fill-bar { display: flex; }
+  @media (pointer: coarse) {
+    button, select { padding: 10px 14px; font-size: 15px; }
+    label.slider input { width: 150px; }
+  }
+</style>
+</head>
+<body>
+<div id="fill-bar" data-inline3d-overlay>
+  <button type="button" data-lens="health">Health</button>
+  <button type="button" data-lens="network">Network</button>
+  <button type="button" data-lens="data">Data</button>
+  <button id="exit-fill" type="button">Exit full view</button>
+</div>
+<div class="wrap">
+  <header>
+    <h1><span>Smart Fleet 3D</span> <small>OBD-II telematics over multi-profile eSIM · concept</small></h1>
+    <div id="status">Loading…</div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="stage-wrap">
+        <canvas id="stage" aria-label="3D city map of a vehicle fleet with AI risk columns and network coverage"></canvas>
+        <div id="legend" class="pill" data-inline3d-overlay></div>
+        <div id="clock" class="pill" data-inline3d-overlay></div>
+        <div id="hover" class="pill" hidden data-inline3d-overlay></div>
+        <div id="cover"><div class="box"><div id="cover-text">Starting the fleet…</div><div class="bar"><i id="cover-bar"></i></div></div></div>
+      </div>
+
+      <div class="toolbar">
+        <span class="seg" role="group" aria-label="Lens">
+          <button id="l-health" type="button" aria-pressed="true">Vehicle health <kbd>1</kbd></button>
+          <button id="l-network" type="button" aria-pressed="false">eSIM network <kbd>2</kbd></button>
+          <button id="l-data" type="button" aria-pressed="false">Data flow <kbd>3</kbd></button>
+        </span>
+        <span class="seg" role="group" aria-label="Simulation speed" id="speeds">
+          <button type="button" data-speed="1">1×</button>
+          <button type="button" data-speed="5">5×</button>
+          <button type="button" data-speed="20" aria-pressed="true">20×</button>
+          <button type="button" data-speed="60">60×</button>
+        </span>
+        <button id="pause" type="button" aria-pressed="false">Pause <kbd>Space</kbd></button>
+        <button id="inject" type="button" class="warn">Inject a fault <kbd>I</kbd></button>
+      </div>
+      <div class="toolbar">
+        <label class="slider">Depth <input id="depth" type="range" min="0.3" max="1.6" step="0.05" value="1"></label>
+        <button id="sway" type="button" aria-pressed="true">Sway <kbd>S</kbd></button>
+        <button id="fill" type="button" aria-pressed="false" style="margin-left:auto">Full view <kbd>F</kbd></button>
+      </div>
+
+      <section id="story" aria-label="What the AI and the eSIM are doing">
+        <div class="card"><h3>Faults caught early</h3><div class="hero" id="k-caught">–</div><div class="vs" id="k-caught-vs"></div></div>
+        <div class="card"><h3>Connected time</h3><div class="hero" id="k-up">–</div><div class="bars" id="k-up-bars"></div></div>
+        <div class="card"><h3>Uplink per vehicle-month</h3><div class="hero" id="k-mb">–</div><div class="bars" id="k-mb-bars"></div></div>
+        <div class="card"><h3>eSIM profile switches</h3><div class="hero" id="k-sw">–</div><div class="vs" id="k-sw-vs"></div></div>
+      </section>
+    </main>
+
+    <aside id="info" data-inline3d-overlay>
+      <div id="vehicle" hidden></div>
+      <h2 id="lens-h">Vehicle health</h2>
+      <div id="lens-text"></div>
+      <h2>Fleet now</h2>
+      <dl class="grid" id="fleet-now"></dl>
+      <h2>Event feed <span id="feed-filter"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="ai" aria-pressed="false">AI</button><button type="button" data-f="esim" aria-pressed="false">eSIM</button></span></h2>
+      <ul id="feed"></ul>
+    </aside>
+  </div>
+
+  <footer>
+    <p><b>Concept demo</b> by Leia / DisplayXR. <b>The fleet is simulated</b>: 24 vehicles, a fictional city and three fictional carriers. The PIDs are standard SAE J1979 mode-01 OBD-II parameters and the trouble codes are standard generic DTCs; faults are injected and develop gradually.</p>
+    <p>What runs live in your browser: an online-learning anomaly model per engine system that sees only the PIDs, never the injected fault; trend forecasts to the ECU's limits; a fleet coverage map learned only from modem scans; and an eSIM profile manager in the style of GSMA SGP.32 IoT remote provisioning. Every number on the page is counted as it happens. Data volumes use a stated payload model and per-MB rates are illustrative; see the README.</p>
+    <p>Glasses-free 3D with <a href="https://www.npmjs.com/package/@displayxr/inline3d">DisplayXR inline-3D</a> and three.js.</p>
+  </footer>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/",
+    "@displayxr/inline3d": "https://cdn.jsdelivr.net/npm/@displayxr/inline3d@1.45.1/js/inline3d.js",
+    "@displayxr/inline3d/three": "https://cdn.jsdelivr.net/npm/@displayxr/inline3d@1.45.1/js/inline3d-three.js"
+  }
+}
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
