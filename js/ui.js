@@ -14,6 +14,7 @@ const pct = (x, d = 1) => (x * 100).toFixed(d) + '%';
 const money = (usd) => `${CURRENCY.sym}${(usd * CURRENCY.k).toFixed(2)}`;
 const ms = (x) => x == null ? '–' : x >= 1000 ? (x / 1000).toFixed(1) + ' s' : Math.round(x) + ' ms';
 const HOME = CARRIERS[0].name;
+const SPARK = EDITION === 'etisalat' ? '#3b3e48' : '#5fb4ff';
 const bar = (label, frac, color, value) => `<div><span>${label}</span><span class="t"><i style="width:${Math.max(0, Math.min(100, frac * 100)).toFixed(1)}%;background:${color}"></i></span><span class="v">${value}</span></div>`;
 
 export const LENS_TEXT = {
@@ -27,7 +28,7 @@ export const LENS_TEXT = {
 };
 
 export function legendHtml(lens) {
-  if (lens === 'network') return CARRIERS.map((c) => `<i style="background:${c.color}"></i>${EDITION === 'etisalat' ? c.name : c.id + ' ' + c.role}`).join('') + '<i style="background:#fff"></i>switching<i style="background:#64748b"></i>no service<i style="background:#f97316"></i>congested cell<i style="background:#f472b6"></i>priority slice';
+  if (lens === 'network') return CARRIERS.map((c) => `<i style="background:${c.color}"></i>${EDITION === 'etisalat' ? c.name : c.id + ' ' + c.role}`).join('') + '<i style="background:#fff"></i>switching<i style="background:#64748b"></i>no service<i style="background:var(--congest)"></i>congested cell<i style="background:var(--slice)"></i>priority slice';
   if (lens === 'data') return '<i style="background:#5eead4"></i>heartbeat<i style="background:#fbbf24"></i>watch<i style="background:#fb7185"></i>alert<i style="background:#60a5fa"></i>buffer flush';
   return `<i style="background:${LEVEL_COLOR.ok}"></i>healthy<i style="background:${LEVEL_COLOR.watch}"></i>watch<i style="background:${LEVEL_COLOR.alert}"></i>alert<i style="background:${LEVEL_COLOR.service}"></i>in service`;
 }
@@ -39,15 +40,15 @@ export function renderStory(s) {
     ? `<b>${s.prevented}</b> fixed before any DTC · <b>${s.missed}</b> missed · diagnosis right <b>${s.correct}/${s.flagged || 0}</b>${s.leadAvg != null ? ` · warning <b>${s.leadAvg.toFixed(1)} min</b> ahead of the DTC (avg of ${s.leadN})` : ''} · false alarms <b>${s.falseAlarms}</b>`
     : 'The first fault is injected about 45 sim-seconds in.';
   $('k-up').textContent = pct(s.uptime);
-  $('k-up-bars').innerHTML = bar('Smart eSIM', s.uptime, 'var(--cA)', pct(s.uptime)) + bar('Single carrier', s.singleUptime, '#64748b', pct(s.singleUptime));
+  $('k-up-bars').innerHTML = bar('Smart eSIM', s.uptime, 'var(--ok)', pct(s.uptime)) + bar('Single carrier', s.singleUptime, '#64748b', pct(s.singleUptime));
   $('k-mb').textContent = `${s.mbMonth.toFixed(1)} MB`;
   const mx = Math.max(s.naiveMbMonth, 1e-6);
-  $('k-mb-bars').innerHTML = bar('Adaptive', s.mbMonth / mx, 'var(--accent-2)', money(s.costMonth)) + bar('Always-on 1 Hz', 1, '#64748b', money(s.naiveCostMonth))
+  $('k-mb-bars').innerHTML = bar('Adaptive', s.mbMonth / mx, 'var(--ok)', money(s.costMonth)) + bar('Always-on 1 Hz', 1, '#64748b', money(s.naiveCostMonth))
     + `<div style="grid-template-columns:1fr"><span>${pct(s.saved, 0)} less data than streaming every PID each second; cost uses illustrative per-MB rates</span></div>`;
   const t = s.telco;
   $('k-lat').textContent = t.n ? ms(t.p95) : '–';
   const lm = Math.max(t.p95 || 0, t.p95be || 0, 1);
-  $('k-lat-bars').innerHTML = t.n ? bar('Priority slice', (t.p95 || 0) / lm, '#f472b6', ms(t.p95)) + bar('Best effort', (t.p95be || 0) / lm, '#64748b', ms(t.p95be)) : '';
+  $('k-lat-bars').innerHTML = t.n ? bar('Priority slice', (t.p95 || 0) / lm, 'var(--slice)', ms(t.p95)) + bar('Best effort', (t.p95be || 0) / lm, 'var(--neutral-data)', ms(t.p95be)) : '';
   $('k-lat-vs').innerHTML = t.n
     ? `p95 over the last <b>${t.n}</b> alert and freeze-frame packets, <b>${t.sliced}</b> on the slice, <b>${t.congestedPk}</b> from congested cells. Over 1 s: <b>${t.over1}</b> vs <b>${t.over1be}</b> best effort. Latency model illustrative.`
     : 'Starts with the first AI alert: flagged vehicles get a priority slice.';
@@ -63,7 +64,7 @@ export function renderFleetNow(s) {
     <div><dt>Risk</dt><dd><span class="dot" style="background:${LEVEL_COLOR.ok}"></span>${s.levels.ok} <span class="dot" style="background:${LEVEL_COLOR.watch};margin-left:6px"></span>${s.levels.watch} <span class="dot" style="background:${LEVEL_COLOR.alert};margin-left:6px"></span>${s.levels.alert}</dd></div>
     <div><dt>Active profile</dt><dd>${CARRIERS.map((c, i) => `<span class="dot" style="background:${c.color};margin-left:${i ? 6 : 0}px"></span>${s.onCarrier[i]}`).join(' ')}</dd></div>
     <div><dt>Queued offline</dt><dd>${s.bufferKB.toFixed(1)} KB</dd></div>
-    <div><dt>Priority slice · congested cells</dt><dd><span class="dot" style="background:#f472b6"></span>${s.sliceOn} · <span class="dot" style="background:#f97316"></span>${s.telco.congestedNow}</dd></div>
+    <div><dt>Priority slice · congested cells</dt><dd><span class="dot" style="background:var(--slice)"></span>${s.sliceOn} · <span class="dot" style="background:var(--congest)"></span>${s.telco.congestedNow}</dd></div>
     <div><dt>Depot private 5G</dt><dd>${s.telco.p5gMB.toFixed(1)} MB · ${s.telco.p5gVisits} visits</dd></div>
     <div><dt>Sim time</dt><dd>${clock(s.simT)}</dd></div>`;
 }
@@ -143,7 +144,7 @@ export function renderVehicle(fleet, idx, handlers) {
   COMPONENTS.forEach((c, k) => {
     const val = p[c.pid];
     $('vc-p' + k).innerHTML = `${val.toFixed(c.digits)} <span class="muted" style="font-weight:400;font-size:12px">${c.unit} · expect ${ai.exp[k].toFixed(c.digits)}</span>`;
-    spark($('vc-s' + k), ai.hist[k], ai.comp[k] > 0.3 ? LEVEL_COLOR.alert : ai.comp[k] > 0 ? LEVEL_COLOR.watch : '#5fb4ff', ai.exp[k]);
+    spark($('vc-s' + k), ai.hist[k], ai.comp[k] > 0.3 ? LEVEL_COLOR.alert : ai.comp[k] > 0 ? LEVEL_COLOR.watch : SPARK, ai.exp[k]);
   });
   $('vc-spd').textContent = `${Math.round(p.speed)} km/h · ${Math.round(p.rpm)} rpm`;
   $('vc-load').textContent = `${Math.round(p.load)}% · ${p.stft >= 0 ? '+' : ''}${p.stft.toFixed(1)}% · ${Math.round(p.fuel)}%`;
@@ -168,5 +169,5 @@ export function renderVehicle(fleet, idx, handlers) {
   }).join('');
   const sent = (m.bytes[0] + m.bytes[1] + m.bytes[2]) / 1000;
   const mode = v.mission === 'service' ? 'parked' : ai.level === 'alert' ? 'alert stream, 1 Hz on the implicated PIDs' : ai.level === 'watch' ? 'watch, every 5 s on the implicated PIDs' : 'heartbeat every 60 s, GPS every 10 s';
-  $('vc-tx').innerHTML = `Telemetry: ${mode}. Sent ${sent.toFixed(1)} KB (always-on would be ${(m.naiveBytes / 1000).toFixed(0)} KB). Switches ${m.switches.predictive}/${m.switches.reactive}/${m.switches.cost}/${m.switches.slice} (pred/fallback/cost/slice) · ${v.slice ? (m.active === 0 ? '<b style="color:#f472b6">priority slice</b>' : `priority slice pending (on ${esc(CARRIERS[m.active].name)})`) : 'best effort'}${m.buffer ? ` · <b>${(m.buffer / 1000).toFixed(1)} KB queued</b>` : ''}.`;
+  $('vc-tx').innerHTML = `Telemetry: ${mode}. Sent ${sent.toFixed(1)} KB (always-on would be ${(m.naiveBytes / 1000).toFixed(0)} KB). Switches ${m.switches.predictive}/${m.switches.reactive}/${m.switches.cost}/${m.switches.slice} (pred/fallback/cost/slice) · ${v.slice ? (m.active === 0 ? '<b style="color:var(--slice)">priority slice</b>' : `priority slice pending (on ${esc(CARRIERS[m.active].name)})`) : 'best effort'}${m.buffer ? ` · <b>${(m.buffer / 1000).toFixed(1)} KB queued</b>` : ''}.`;
 }

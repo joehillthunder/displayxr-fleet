@@ -46,6 +46,29 @@ eSIM. The page shows three things running live in the browser:
    Dubai) and maps each item to the part of the demo that shows it. Add `?brand=generic` for the
    unbranded version.
 
+5. **Realistic city (Tripo models).** Vans, box trucks, service cars, lattice cell masts, depots,
+   glass towers, offices, apartments, villas, warehouses and palms are Tripo text-to-model meshes
+   (`assets/models`, about 2 MB, Draco and WebP). Buildings are placed per district: towers downtown,
+   warehouses in the industrial and harbour blocks, villas on the ridge. They are lower toward the
+   viewer, so nothing tall stands in front of the data. A vehicle keeps its real paint; its status
+   or carrier shows as a tint and a puck under it. `?nomodels` uses the original simple shapes.
+
+## Design system (etisalat edition)
+
+Tokens are in three tiers, in `index.html` and mirrored in `js/sim/city.js` (`MAPSTYLE`) and
+`js/scene/fleetscene.js` (`LEVEL_COLOR`):
+
+1. **Brand core:** etisalat red `#e10801`, black `#0b0b0f` and white. Red is kept for action: the
+   primary button, the edition chip, the GITEX accent and AI alerts.
+2. **Neutral surfaces:** a light page (`#f4f4f6`), white cards with soft shadows, and Inter as a web
+   stand-in for the brand's grotesk, whose fonts aren't licensed for this page. The 3D stage stays
+   black, as the woven display needs.
+3. **Functional data:** the status colours (green, amber, red, blue), the carriers (etisalat red,
+   partner violet, roaming yellow), the slice (cyan) and congestion (orange), on a graphite map.
+
+The red and type are taken from public descriptions of the 2022 identity, not from an official
+guideline. No logo files are used, and the header carries an "Unofficial concept" tag.
+
 Live: https://joehillthunder.github.io/displayxr-fleet/ (once published)
 
 ## Controls
@@ -67,7 +90,8 @@ URL options:
 - `&ff=N` (fast-forward N sim-seconds)
 - `&fill`, `&nosway`, `&paused`
 - `&mono` (skip inline-3D)
-- `&brand=generic` (fictional carriers A/B/C, no operator panel, prices in $)
+- `&brand=generic` (fictional carriers A/B/C, no operator panel, prices in $, the original dark theme)
+- `&nomodels` (skip the Tripo models)
 
 ## What is real and what is assumed
 
@@ -122,6 +146,11 @@ RedCap, so the page doesn't say etisalat offers them.
   telemetry), `telco.js` (cell load, priority slice, latency, depot private 5G), `fleet.js`
   (orchestration, the fleet agent and statistics), `rng.js`
 - `js/scene/fleetscene.js`: the 3D city table; `js/ui.js`: the panels; `js/main.js`: the app shell and DisplayXR plumbing
+- `js/scene/models.js`: loads `assets/manifest.json` and wraps each GLB into the table's frame
+- `tools/jobs.json`, `tools/run_jobs.py`, `tools/tripo.py`: Tripo generation (the key comes from
+  the `BLENDERMCP_TRIPO_API_KEY` env var); `tools/prep_assets.py` with `tools/blender/prep_prop.py`:
+  Blender prep; `tools/blender/contact_sheet.py`: facing check. The first set (11 models, 2026-12-10)
+  cost 250 credits.
 - `tools/simtest.html`: runs the simulation alone for N sim-hours and prints the statistics
 - `tools/smoke.ps1`, `tools/serve.ps1`: the headless smoke test and a static server
 

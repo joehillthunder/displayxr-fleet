@@ -12,7 +12,8 @@
    Units are metres on a 0.12 m virtual display; z = 0 is the glass, +z toward the viewer. The map
    sits back (-z) so that columns at its near edge stay within about 2 cm of pop-out. */
 
-import { MAP, CARRIERS, TOWERS, DISTRICTS, RSRP_USABLE, drawBase } from '../sim/city.js';
+import { MAP, CARRIERS, TOWERS, DISTRICTS, RSRP_USABLE, drawBase, EDITION, COLS, ROWS, riverY } from '../sim/city.js';
+import { place } from './models.js';
 import { COMPONENTS } from '../sim/ai.js';
 import { label, disposeTree } from './common.js';
 
@@ -22,11 +23,18 @@ const COL_MAX = 0.016;          // tallest column
 const PACKET_S = 0.75;          // real seconds of packet flight
 const POOL = 140;
 
-export const LEVEL_COLOR = { ok: '#4ade80', watch: '#fbbf24', alert: '#f43f5e', service: '#60a5fa' };
+// Status colours (tier 3). The etisalat edition's alert is the brand red: in its design language
+// red means "act now", so it is kept for the moments that need action.
+export const LEVEL_COLOR = EDITION === 'etisalat'
+  ? { ok: '#17b26a', watch: '#f79009', alert: '#e10801', service: '#2e90fa' }
+  : { ok: '#4ade80', watch: '#fbbf24', alert: '#f43f5e', service: '#60a5fa' };
+export const SLICE_COLOR = EDITION === 'etisalat' ? 0x22d3ee : 0xf472b6;
+export const DEAD_COLOR = EDITION === 'etisalat' ? 'rgba(120,124,135,0.55)' : 'rgba(244,63,94,0.55)';
 
 export class FleetScene {
-  constructor(THREE, fleet) {
+  constructor(THREE, fleet, models = null) {
     this.T = THREE; this.fleet = fleet;
+    const M = this.models = models || {};
     this.group = new THREE.Group();
     this.group.position.set(0, -0.004, -0.036);
     this.tilt = new THREE.Group(); this.tilt.rotation.x = -TILT;
@@ -47,6 +55,7 @@ export class FleetScene {
     const baseTex = new THREE.CanvasTexture(base); baseTex.colorSpace = THREE.SRGBColorSpace; baseTex.anisotropy = 8;
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: baseTex }));
     this.spin.add(this.ground);
+    this.buildings = this.buildCity(THREE, fleet, M);
     // A thin edge frame, so the table reads as an object.
     const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.002, H + 0.002, 0.0016), new THREE.MeshStandardMaterial({ color: 0x0e1626, roughness: 0.7, metalness: 0.2 }));
     frame.position.z = -0.0009; this.spin.add(frame);
@@ -65,9 +74,12 @@ export class FleetScene {
       const g = new THREE.Group();
       const col = new THREE.Color(CARRIERS[t.c].color);
       const h = t.c === 2 ? 0.012 : 0.008;
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.00025, 0.0006, h, 6), new THREE.MeshStandardMaterial({ color: 0x9fb0cc, roughness: 0.5 }));
-      mast.rotation.x = Math.PI / 2; mast.position.z = h / 2; g.add(mast);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(0.0009, 12, 8), new THREE.MeshBasicMaterial({ color: col }));
+      if (M.mast) g.add(place(M.mast, h * 1.08, 'z'));
+      else {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.00025, 0.0006, h, 6), new THREE.MeshStandardMaterial({ color: 0x9fb0cc, roughness: 0.5 }));
+        mast.rotation.x = Math.PI / 2; mast.position.z = h / 2; g.add(mast);
+      }
+      const top = new THREE.Mesh(new THREE.SphereGeometry(M.mast ? 0.0006 : 0.0009, 12, 8), new THREE.MeshBasicMaterial({ color: col }));
       top.position.z = h; g.add(top);
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.0016, 0.0022, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false }));
       ring.position.z = 0.0003; g.add(ring);
@@ -83,17 +95,20 @@ export class FleetScene {
     this.domes = [];
     for (const d of fleet.city.depots) {
       const g = new THREE.Group();
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.0065, 0.0042, 0.0022), new THREE.MeshStandardMaterial({ color: 0x2a3b5c, emissive: 0x16243d, roughness: 0.6 }));
-      b.position.z = 0.0011; g.add(b);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(0.0067, 0.0044, 0.0003), new THREE.MeshBasicMaterial({ color: 0x60a5fa }));
-      roof.position.z = 0.0023; g.add(roof);
+      if (M.depot) { const dm = place(M.depot, 0.0078, 'y'); dm.rotation.z = -Math.PI / 2; g.add(dm); }
+      else {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.0065, 0.0042, 0.0022), new THREE.MeshStandardMaterial({ color: 0x2a3b5c, emissive: 0x16243d, roughness: 0.6 }));
+        b.position.z = 0.0011; g.add(b);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(0.0067, 0.0044, 0.0003), new THREE.MeshBasicMaterial({ color: 0x60a5fa }));
+        roof.position.z = 0.0023; g.add(roof);
+      }
       const tag = label(THREE, d.name, { height: 0.0036, color: '#9cc3ff', bg: 'rgba(6,10,20,0.7)' });
       tag.position.set(0, -0.0045, 0.004); g.add(tag);
       g.position.set(d.x * S + 0.004, d.y * S + 0.0035, 0);
       // Private 5G over the depot yard: a low wireframe dome, network lens only.
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf472b6, wireframe: true, transparent: true, opacity: 0.35, depthWrite: false }));
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: SLICE_COLOR, wireframe: true, transparent: true, opacity: 0.35, depthWrite: false }));
       dome.rotation.x = Math.PI / 2; dome.scale.set(1, 0.45, 1); dome.visible = false; g.add(dome);
-      const dtag = label(THREE, 'private 5G', { height: 0.003, color: '#f9a8d4', bg: 'rgba(6,10,20,0.7)' });
+      const dtag = label(THREE, 'private 5G', { height: 0.003, color: EDITION === 'etisalat' ? '#a5f3fc' : '#f9a8d4', bg: 'rgba(6,10,20,0.7)' });
       dtag.position.set(0, 0.0052, 0.0052); dtag.visible = false; g.add(dtag);
       this.domes.push(dome, dtag);
       this.spin.add(g);
@@ -105,6 +120,7 @@ export class FleetScene {
     const capGeo = new THREE.SphereGeometry(0.0011, 14, 10);
     const pickGeo = new THREE.SphereGeometry(0.0042, 8, 6);
     const ringGeo = new THREE.RingGeometry(0.0034, 0.0043, 40);
+    const puckGeo = new THREE.CircleGeometry(0.0033, 32);
     this.cars = fleet.vehicles.map((v) => {
       const g = new THREE.Group();
       const yawG = new THREE.Group(); yawG.scale.setScalar(1.35); g.add(yawG);
@@ -116,13 +132,24 @@ export class FleetScene {
       col.position.z = 0.0022; col.scale.z = 0.0001; g.add(col);
       const cap = new THREE.Mesh(capGeo, new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
       g.add(cap);
+      // A Tripo model replaces the box body when it loaded; a status puck under it carries the colour.
+      const mdl = M[{ van: 'van', truck: 'truck', car: 'svc' }[v.kind]];
+      let mats = null;
+      if (mdl) {
+        const len = bodyGeo[v.kind].parameters.width * 1.05;
+        const m = place(mdl, len, 'x', true);
+        yawG.add(m); body.visible = false; nose.visible = false;
+        mats = []; m.traverse((o) => { if (o.isMesh) mats.push(...[].concat(o.material)); });
+      }
+      const puck = new THREE.Mesh(puckGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
+      puck.position.z = 0.0002; puck.visible = !!mdl; g.add(puck);
       const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
       ring.position.z = 0.0003; ring.visible = false; g.add(ring);
       const pick = new THREE.Mesh(pickGeo, new THREE.MeshBasicMaterial({ visible: false }));
       pick.position.z = 0.002; pick.userData = { kind: 'vehicle', idx: v.idx }; g.add(pick);
       this.pickables.push(pick);
       this.spin.add(g);
-      return { g, yawG, body, col, cap, ring, pick, h: 0, tag: null, tagText: '', rate: 0, lastBytes: 0, blink: 0 };
+      return { g, yawG, body, col, cap, ring, pick, puck, mats, h: 0, tag: null, tagText: '', rate: 0, lastBytes: 0, blink: 0 };
     });
 
     // Route lines for vehicles heading to a depot.
@@ -139,6 +166,64 @@ export class FleetScene {
     this.packetBudget = 0;
 
     this.setLens('health');
+  }
+
+  /** Buildings and palms from the Tripo set, placed in the city blocks by district. Heights are
+      exaggerated like the vehicles, and lower toward the viewer so nothing tall stands in front. */
+  buildCity(THREE, fleet, M) {
+    const g = new THREE.Group(); this.spin.add(g);
+    const have = (n) => !!M[n];
+    if (!['tower_glass', 'office', 'apartments', 'villa', 'warehouse'].some(have)) return g;
+    let seed = 1234567 + fleet.seed * 101;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const avoid = [...TOWERS.map((t) => [t.x, t.y, 0.42]), ...fleet.city.depots.map((d) => [d.x + 0.25, d.y + 0.22, 0.75])];
+    const pick = (x, y) => {
+      const near = (dx, dy, r) => Math.hypot(x - dx, y - dy) < r;
+      if (near(0, 1.6, 1.6)) return ['tower_glass', 'tower_glass', 'office'];
+      if (near(3.4, -2.75, 1.9) || near(-4.4, -0.6, 1.3)) return ['warehouse', 'warehouse', 'office'];
+      if (near(3.7, 2.55, 1.8)) return ['villa', 'villa', 'apartments'];
+      return ['apartments', 'office', 'villa'];
+    };
+    const H = { tower_glass: 0.0125, office: 0.0072, apartments: 0.0062, villa: 0.003, warehouse: 0.0032 };
+    const FOOT = { tower_glass: 0.0062, office: 0.0085, apartments: 0.0082, villa: 0.0075, warehouse: 0.0115 };
+    for (let j = 0; j < ROWS - 1; j++) for (let i = 0; i < COLS - 1; i++) {
+      const cx = -4.5 + 1.5 * i, cy = -2.75 + 1.1 * j;
+      const spots = [[-0.34, 0.2], [0.32, -0.2], [0.34, 0.22], [-0.33, -0.21]];
+      const n = 2 + Math.floor(rnd() * 2.6);
+      for (let k = 0; k < n; k++) {
+        const x = cx + spots[k][0] + (rnd() - 0.5) * 0.12, y = cy + spots[k][1] + (rnd() - 0.5) * 0.1;
+        if (Math.abs(y - riverY(x)) < 0.42) continue;
+        if (avoid.some(([ax, ay, r]) => Math.hypot(x - ax, y - ay) < r)) continue;
+        const opts = pick(x, y).filter(have);
+        if (!opts.length) continue;
+        const name = opts[Math.floor(rnd() * opts.length)];
+        const t = M[name];
+        // Near rows (south, toward the viewer) are kept low.
+        const near = Math.max(0, Math.min(1, (y + 3.9) / 7.8));
+        const hMax = H[name] * (0.45 + 0.55 * near) * (0.85 + rnd() * 0.3);
+        const byFoot = FOOT[name] / Math.max(t.size.x, t.size.y);
+        const k2 = Math.min(byFoot, hMax / t.size.z);
+        const b = t.root.clone(true); b.scale.setScalar(k2);
+        b.position.set(x * S, y * S, 0); b.rotation.z = [0, Math.PI / 2, Math.PI, -Math.PI / 2][Math.floor(rnd() * 4)];
+        g.add(b);
+      }
+      if (have('palm') && rnd() < 0.55) {
+        const x = cx + (rnd() - 0.5) * 0.9, y = cy + (rnd() < 0.5 ? -0.43 : 0.43);
+        if (Math.abs(y - riverY(x)) > 0.3 && !avoid.some(([ax, ay, r]) => Math.hypot(x - ax, y - ay) < r * 0.6)) {
+          for (let q = 0; q < 3; q++) {
+            const p = place(M.palm, 0.0034 + rnd() * 0.001, 'z');
+            p.position.set((x + (q - 1) * 0.2) * S, y * S, 0); p.rotation.z = rnd() * 6.28; g.add(p);
+          }
+        }
+      }
+    }
+    // Palms along the river promenade.
+    if (have('palm')) for (let x = -5.6; x <= 5.6; x += 0.62) {
+      const y = riverY(x) + 0.3;
+      if (avoid.some(([ax, ay, r]) => Math.hypot(x - ax, y - ay) < r * 0.6)) continue;
+      const p = place(M.palm, 0.0032 + rnd() * 0.001, 'z'); p.position.set(x * S, y * S, 0); g.add(p);
+    }
+    return g;
   }
 
   setLens(name) {
@@ -167,7 +252,7 @@ export class FleetScene {
       for (let c = 0; c < 3; c++) { if (cov.cnt[c][k] < 2) continue; const m = cov.sum[c][k] / cov.cnt[c][k] - (c === 2 ? 3 : 0); if (m > bv) { bv = m; best = c; } }
       if (best < 0) continue;
       const py = (cov.gy - 1 - j) * 4;
-      if (bv < RSRP_USABLE) { g.fillStyle = 'rgba(244,63,94,0.55)'; g.fillRect(i * 4, py, 4, 4); continue; }
+      if (bv < RSRP_USABLE) { g.fillStyle = DEAD_COLOR; g.fillRect(i * 4, py, 4, 4); continue; }
       const q = Math.min(1, Math.max(0.15, (bv - RSRP_USABLE) / 30));
       const [r, gg, b] = cols[best];
       g.fillStyle = `rgba(${r},${gg},${b},${(0.12 + 0.38 * q).toFixed(3)})`;
@@ -273,6 +358,12 @@ export class FleetScene {
       this.carColor(v, this._c);
       c.body.material.emissive.copy(this._c).multiplyScalar(this.lens === 'health' && v.ai.level === 'ok' && v.mission === 'job' ? 0.15 : 0.55);
       c.body.material.color.copy(this._c).lerp(this._white, 0.35);
+      if (c.mats) {
+        // Real paint stays visible; a status (or carrier) tint is added as emissive light.
+        const calm = this.lens === 'health' && v.ai.level === 'ok' && v.mission === 'job';
+        for (const mt of c.mats) { mt.emissive.copy(this._c); mt.emissiveIntensity = calm ? 0.05 : 0.42; }
+        c.puck.material.color.copy(this._c); c.puck.material.opacity = calm ? 0.16 : 0.7;
+      }
 
       // Uplink rate (bytes/s of sim time, smoothed) for the data lens.
       const sent = v.modem.bytes[0] + v.modem.bytes[1] + v.modem.bytes[2];
@@ -293,7 +384,7 @@ export class FleetScene {
 
       const sliced = this.lens !== 'health' && !!v.slice && v.modem.active === 0;
       c.ring.visible = i === this.selected || i === this.hovered || sliced;
-      c.ring.material.color.set(i === this.selected ? 0xffffff : i === this.hovered ? 0x94a3b8 : 0xf472b6);
+      c.ring.material.color.set(i === this.selected ? 0xffffff : i === this.hovered ? 0x94a3b8 : SLICE_COLOR);
       if (c.ring.visible) c.ring.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
 
       // Labels: rebuild the sprite only when its text changes.

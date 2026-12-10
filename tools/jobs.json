@@ -1,0 +1,18 @@
+{
+  "_note": "Tripo jobs for tools/run_jobs.py. Original designs only (public repo): no real brands, logos, liveries or landmarks. kind: vehicle (detailed texture) or prop (standard texture), all static.",
+  "vehicle_style": "Realistic game-ready 3D vehicle, photoreal PBR paint, glass, rubber and chrome, clean modern fleet vehicle, plain unbranded bodywork, no logos, no text, no people, single vehicle standing on the ground, side view friendly proportions.",
+  "prop_style": "Realistic game-ready 3D model, photoreal PBR materials, clean modern architecture, no logos, no text, no signage, no people, single object standing on the ground.",
+  "jobs": [
+    { "name": "van", "kind": "vehicle", "prompt": "A modern white high-roof electric delivery panel van with a sliding side door, black bumpers, tinted windows and alloy wheels." },
+    { "name": "truck", "kind": "vehicle", "prompt": "A modern white light box truck with a short cab-over cab and a large plain white rectangular cargo box with a rear roller door." },
+    { "name": "svc", "kind": "vehicle", "prompt": "A compact modern white hatchback service car with a black roof rack and dark tinted windows." },
+    { "name": "mast", "kind": "prop", "prompt": "A tall slender steel telecom lattice tower, galvanized grey, with three white 5G sector panel antennas and two round microwave dishes near the top, a small equipment cabinet at its base." },
+    { "name": "depot", "kind": "prop", "prompt": "A modern fleet service depot building, a low wide flat-roof logistics hall in white and dark grey cladding with four roller-door loading bays, a glass office corner and solar panels on the roof." },
+    { "name": "tower_glass", "kind": "prop", "prompt": "A slim modern glass skyscraper with blue-silver reflective curtain walls, a gently tapered crown and a slender spire, futuristic Gulf city style, an original design." },
+    { "name": "office", "kind": "prop", "prompt": "A modern ten-storey office building with a glass facade and vertical white aluminium sun-shading fins, a flat roof with rooftop plant." },
+    { "name": "apartments", "kind": "prop", "prompt": "A modern eight-storey residential apartment block in warm sand-coloured render with recessed glass balconies and a flat roof." },
+    { "name": "villa", "kind": "prop", "prompt": "A modern two-storey white villa with a flat roof, large glass windows, a timber screen and a low boundary wall." },
+    { "name": "warehouse", "kind": "prop", "prompt": "A modern industrial warehouse, a long low steel-clad building in light grey with a shallow pitched roof and three loading docks." },
+    { "name": "palm", "kind": "prop", "prompt": "A tall date palm tree with a textured trunk and a full crown of green fronds." }
+  ]
+}

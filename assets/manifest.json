@@ -1,0 +1,134 @@
+{
+  "van": {
+    "file": "models/van.glb",
+    "kind": "vehicle",
+    "size": [
+      0.494,
+      0.424,
+      1.0
+    ],
+    "tris": 6000,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "12fb0003-eb08-490f-821d-271cfb1d9120"
+  },
+  "truck": {
+    "file": "models/truck.glb",
+    "kind": "vehicle",
+    "size": [
+      0.375,
+      0.45,
+      1.0
+    ],
+    "tris": 6000,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "ec32919c-84d6-49c4-90b7-49b236774f10"
+  },
+  "svc": {
+    "file": "models/svc.glb",
+    "kind": "vehicle",
+    "size": [
+      0.603,
+      0.556,
+      1.0
+    ],
+    "tris": 4999,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "c295865e-bcf4-447c-bdbb-3c8ec701d53c"
+  },
+  "mast": {
+    "file": "models/mast.glb",
+    "kind": "prop",
+    "size": [
+      0.208,
+      1.0,
+      0.265
+    ],
+    "tris": 2498,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "d79ff7d5-b740-4876-bf9f-906cdb08915e"
+  },
+  "depot": {
+    "file": "models/depot.glb",
+    "kind": "prop",
+    "size": [
+      1.0,
+      0.277,
+      0.521
+    ],
+    "tris": 6000,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "39b78a0d-d8fc-4574-bb3b-50eac444c570"
+  },
+  "tower_glass": {
+    "file": "models/tower_glass.glb",
+    "kind": "prop",
+    "size": [
+      0.273,
+      1.0,
+      0.28
+    ],
+    "tris": 3999,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "ec917874-34fe-459b-b198-ec8eb0f9bbfd"
+  },
+  "office": {
+    "file": "models/office.glb",
+    "kind": "prop",
+    "size": [
+      0.605,
+      1.0,
+      0.481
+    ],
+    "tris": 3999,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "86e4c2ce-8767-41d0-bf31-8c39b7b8fdd9"
+  },
+  "apartments": {
+    "file": "models/apartments.glb",
+    "kind": "prop",
+    "size": [
+      0.424,
+      1.0,
+      0.469
+    ],
+    "tris": 4000,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "c860fd17-9622-49a2-b4bd-8106b31ab3d2"
+  },
+  "villa": {
+    "file": "models/villa.glb",
+    "kind": "prop",
+    "size": [
+      0.914,
+      0.455,
+      1.0
+    ],
+    "tris": 4000,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "57c760b8-76da-4de3-99ef-baad9aa937ad"
+  },
+  "warehouse": {
+    "file": "models/warehouse.glb",
+    "kind": "prop",
+    "size": [
+      1.0,
+      0.278,
+      0.915
+    ],
+    "tris": 4000,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "4aabb111-e739-4c4a-ab65-941ddb20f286"
+  },
+  "palm": {
+    "file": "models/palm.glb",
+    "kind": "prop",
+    "size": [
+      0.625,
+      1.0,
+      0.646
+    ],
+    "tris": 1500,
+    "source": "Tripo v3.1 text-to-model, tools/blender/prep_prop.py",
+    "tripo_task": "ad943645-d993-44d1-805c-7c451b1bd6b7"
+  }
+}

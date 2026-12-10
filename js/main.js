@@ -18,6 +18,7 @@ import { Fleet } from './sim/fleet.js';
 import { COMPONENTS } from './sim/ai.js';
 import { CARRIERS, EDITION } from './sim/city.js';
 import { FleetScene } from './scene/fleetscene.js';
+import { loadModels } from './scene/models.js';
 import { LENS_TEXT, legendHtml, renderStory, renderFleetNow, setupFeed, addFeed, renderVehicle, clock } from './ui.js';
 
 const VIRTUAL_DISPLAY_HEIGHT = 0.12;
@@ -390,6 +391,10 @@ async function boot() {
     requestAnimationFrame(onMonoFrame);
   }
 
+  // Tripo models load while the fleet warms up; without them the scene keeps its procedural shapes.
+  const modelsP = params.has('nomodels') ? Promise.resolve(null)
+    : Promise.race([loadModels(THREE).catch((e) => { console.warn('[fleet] models unavailable', e); return null; }), new Promise((r) => setTimeout(() => r(null), 20000))]);
+
   // Warm-up: a quiet first quarter-hour so the AI's expectation models and the coverage map start
   // trained. Run in chunks so the cover's bar moves.
   const bar = $('cover-bar'), ctext = $('cover-text');
@@ -406,7 +411,9 @@ async function boot() {
   console.info(`[fleet] warm-up ${WARMUP_S} sim-s in ${Math.round(performance.now() - t0)} ms; sigma ${fleet.ai.var.map((v) => Math.sqrt(v).toFixed(3)).join(' ')}; coverage reports ${fleet.coverage.reports}`);
   fleet.onEvent((e) => addFeed(e, fleet.t0));
 
-  city = new FleetScene(THREE, fleet);
+  ctext.textContent = 'Loading the city and vehicles…';
+  const models = await modelsP;
+  city = new FleetScene(THREE, fleet, models);
   zoomG.add(city.group);
   cursorTargets.push(...city.pickables);
   setLens(st.lens);

@@ -2,49 +2,63 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Smart Fleet 3D · etisalat edition: OBD-II telematics over eSIM (DisplayXR concept)</title>
 <meta name="description" content="A concept demo: a 24-vehicle fleet's OBD-II data with AI that predicts failures before the trouble code sets, and multi-profile eSIM connectivity that learns coverage and switches carriers ahead of dead zones, in glasses-free 3D on DisplayXR.">
 <style>
+  /* Design tokens in three tiers.
+     Tier 1, brand core: the edition's identity (etisalat edition: red, black, white).
+     Tier 2, neutral surfaces: page, panels, lines, type.
+     Tier 3, functional data: status, carriers, slice, congestion. Used only for data.
+     The generic edition keeps the original dark theme; body[data-brand="etisalat"] swaps the tokens. */
   :root {
     color-scheme: dark;
-    --bg: #000000;
-    --panel: #0b111d;
-    --panel-2: #111a2b;
-    --line: #1f2c44;
-    --text: #e8eef9;
-    --muted: #8d9bb5;
-    --accent: #5fb4ff;
-    --accent-2: #8ef0d0;
-    --ok: #4ade80;
-    --watch: #fbbf24;
-    --alert: #f43f5e;
-    --svc: #60a5fa;
-    --cA: #2dd4bf;
-    --cB: #a78bfa;
-    --cC: #f59e0b;
-    --brand: #e00800;     /* approximate operator red, for chrome only; data colours stay as they are */
-    --slice: #f472b6;
+    /* tier 1 */
+    --brand: #e00800; --brand-ink: #ffffff; --brand-soft: rgba(224, 8, 0, .18);
+    /* tier 2 */
+    --bg: #000000; --panel: #0b111d; --panel-2: #111a2b; --line: #1f2c44; --text: #e8eef9; --muted: #8d9bb5;
+    --accent: #5fb4ff; --accent-2: #8ef0d0; --track: #141e31; --hover: #0f1828; --pressed: #1b3557; --pressed-text: #fff;
+    --kbd: #172235; --btn-hover: #33496e; --on-row: #13203a; --radius: 12px; --shadow: none;
+    --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --title: linear-gradient(90deg, var(--accent), var(--accent-2));
+    /* tier 3 */
+    --ok: #4ade80; --watch: #fbbf24; --alert: #f43f5e; --svc: #60a5fa; --dtc: #b91c1c;
+    --cA: #2dd4bf; --cB: #a78bfa; --cC: #f59e0b; --slice: #f472b6; --congest: #f97316; --neutral-data: #64748b;
+    --fc-bg: #1b1420; --fc-line: #4a2333; --fc-ok-bg: #0f1c18; --fc-ok-line: #1f4436; --agent-bg: #140b10; --warn-line: #5a2a36;
+  }
+  body[data-brand="etisalat"] {
+    color-scheme: light;
+    --brand: #e10801; --brand-ink: #ffffff; --brand-soft: #fdecea;
+    --bg: #f4f4f6; --panel: #ffffff; --panel-2: #ffffff; --line: #e3e3e8; --text: #0b0b0f; --muted: #5f626d;
+    --accent: #e10801; --accent-2: #e10801; --track: #ededf1; --hover: #f7f7f9; --pressed: #0b0b0f; --pressed-text: #fff;
+    --kbd: #f1f1f4; --btn-hover: #b9bac3; --on-row: #fff1f0; --radius: 16px;
+    --shadow: 0 1px 2px rgba(11, 11, 15, .05), 0 10px 28px rgba(11, 11, 15, .06);
+    --font: "Inter", "Helvetica Neue", Arial, sans-serif;
+    --title: linear-gradient(90deg, #0b0b0f, #0b0b0f);
+    --ok: #17b26a; --watch: #f79009; --alert: #e10801; --svc: #2e90fa; --dtc: #8f0500;
+    --cA: #e10801; --cB: #8b7cf6; --cC: #eaaa08; --slice: #06b6d4; --congest: #f97316; --neutral-data: #a3a6b0;
+    --fc-bg: #fff4f3; --fc-line: #f7c6c3; --fc-ok-bg: #effaf4; --fc-ok-line: #bde8d1; --agent-bg: #fff7f6; --warn-line: #f3b4b1;
   }
   body[data-brand="generic"] .eti, body[data-brand="etisalat"] .gen { display: none !important; }
-  .chip { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--brand); color: #fff; background: rgba(224, 8, 0, .18); vertical-align: 3px; }
-  #gitex { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--brand); border-radius: 12px; padding: 12px 14px 6px; }
-  #gitex > h3 { margin: 0 0 2px; font-size: 15px; }
-  #gitex > .sub { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
-  #gitex .items { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-  #gitex .it { font-size: 13px; border-left: 2px solid #3a2330; padding: 2px 0 6px 10px; }
-  #gitex .it b { display: block; font-size: 13.5px; }
-  #gitex .it .here { color: var(--accent-2); }
-  #gitex .it a { font-size: 12px; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+  body[data-brand="etisalat"] { font-feature-settings: "cv11", "ss01"; letter-spacing: -.005em; }
   a { color: var(--accent); }
   .wrap { max-width: 1560px; margin: 0 auto; padding: 18px 16px 56px; }
-  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: .01em; }
-  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  h1 small { font-size: 15px; font-weight: 500; color: var(--muted); }
-  #status { font-size: 13px; color: var(--muted); }
+
+  /* header: an edition bar, then the title */
+  .brandbar { display: none; height: 4px; background: var(--brand); }
+  body[data-brand="etisalat"] .brandbar { display: block; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 span.t { background: var(--title); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  body[data-brand="etisalat"] h1 { font-size: 26px; font-weight: 800; letter-spacing: -.025em; }
+  h1 small { font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: 3px 10px; border-radius: 999px; color: var(--brand-ink); background: var(--brand); }
+  .chip2 { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; color: var(--muted); border: 1px solid var(--line); background: var(--panel); }
+  #status { font-size: 13px; color: var(--muted); margin-left: auto; }
   #status[data-kind="ok"]::before { content: "● "; color: var(--ok); }
   #status[data-kind="warn"]::before { content: "● "; color: var(--watch); }
 
@@ -57,11 +71,11 @@
   #stage { display: block; width: 100%; aspect-ratio: 16 / 9; will-change: transform; touch-action: none; cursor: grab; }
   #stage.hovering { cursor: pointer; }
   #stage.dragging { cursor: grabbing; }
-  #cover { position: absolute; inset: 0; background: var(--bg); display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+  #cover { position: absolute; inset: 0; background: #000; display: grid; place-items: center; color: #9a9ca6; font-size: 14px; }
   #cover .box { width: min(440px, 80%); text-align: center; }
-  #cover .bar { height: 6px; border-radius: 3px; background: #1a2539; margin-top: 10px; overflow: hidden; }
-  #cover .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
-  .pill { position: absolute; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #cover .bar { height: 4px; border-radius: 2px; background: #22242a; margin-top: 12px; overflow: hidden; }
+  #cover .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .pill { position: absolute; padding: 4px 11px; border-radius: 999px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; pointer-events: none; }
   #hover { left: 12px; bottom: 12px; max-width: calc(100% - 24px); }
   #clock { right: 12px; top: 12px; }
   #legend { left: 12px; top: 12px; border-radius: 10px; line-height: 1.7; }
@@ -70,59 +84,77 @@
   .pill[hidden] { display: none; }
 
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; background: var(--panel-2); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel-2); }
+  .seg button { border: 0; border-radius: 0; background: transparent; }
   .seg button + button { border-left: 1px solid var(--line); }
-  button, select { touch-action: manipulation; font: inherit; font-size: 14px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; }
+  button, select { touch-action: manipulation; font: inherit; font-size: 14px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
+  body[data-brand="etisalat"] .seg, body[data-brand="etisalat"] button, body[data-brand="etisalat"] select { border-radius: 999px; }
+  body[data-brand="etisalat"] .seg button { border-radius: 0; font-weight: 500; }
   button { cursor: pointer; }
-  button:hover { border-color: #33496e; }
-  button[aria-pressed="true"] { background: #1b3557; color: #fff; }
-  button.warn { border-color: #5a2a36; }
+  button:hover { border-color: var(--btn-hover); }
+  button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--pressed); color: var(--pressed-text); }
+  button.warn { border-color: var(--warn-line); }
+  body[data-brand="etisalat"] button.warn { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
+  body[data-brand="etisalat"] button.warn kbd { background: rgba(255, 255, 255, .2); border-color: transparent; color: #fff; }
   label.slider { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-  label.slider input { width: 110px; }
-  kbd { font: 11.5px ui-monospace, Consolas, monospace; background: #172235; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  label.slider input { width: 110px; accent-color: var(--accent); }
+  kbd { font: 11.5px ui-monospace, Consolas, monospace; background: var(--kbd); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  button[aria-pressed="true"] kbd { background: transparent; border-color: rgba(255, 255, 255, .35); color: inherit; }
 
   /* ---- story strip under the stage ---- */
-  #story { margin-top: 12px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-  .card h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
-  .card .hero { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  #story { margin-top: 14px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .card h3 { margin: 0 0 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .card .hero { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; letter-spacing: -.02em; }
+  body[data-brand="etisalat"] .card .hero { font-size: 32px; font-weight: 800; }
   .card .vs { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .card .vs b { color: var(--text); font-weight: 600; }
   .bars { margin-top: 6px; display: grid; gap: 3px; }
   .bars div { display: grid; grid-template-columns: 82px 1fr 74px; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
-  .bars .t { height: 7px; border-radius: 4px; background: #141e31; position: relative; overflow: hidden; }
+  .bars .t { height: 7px; border-radius: 4px; background: var(--track); position: relative; overflow: hidden; }
   .bars .t i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
   .bars .v { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
 
+  /* ---- GITEX panel ---- */
+  #gitex { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px 8px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  #gitex::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--brand); }
+  #gitex > h3 { margin: 0 0 2px; font-size: 17px; font-weight: 800; letter-spacing: -.015em; }
+  #gitex > .sub { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  #gitex .items { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  #gitex .it { font-size: 13px; border-top: 1px solid var(--line); padding: 10px 0 8px; }
+  #gitex .it b { display: block; font-size: 14px; margin-bottom: 2px; }
+  #gitex .it .here { display: block; margin-top: 4px; color: var(--text); font-weight: 500; }
+  #gitex .it .here::before { content: "In this demo · "; color: var(--brand); font-weight: 700; }
+  #gitex .it a { font-size: 12px; color: var(--muted); }
+
   /* ---- side panel ---- */
-  #info { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
-  #info h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 16px 0 8px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  #info { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; box-shadow: var(--shadow); }
+  #info h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 18px 0 8px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
   #info h2:first-child { margin-top: 0; }
   #info p { margin: 0 0 8px; font-size: 14px; }
   .muted { color: var(--muted); }
-  dl.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 0; }
+  dl.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; }
   dl.grid dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   dl.grid dd { margin: 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
   dl.grid .wide { grid-column: 1 / -1; }
   .big { font-size: 20px; font-weight: 700; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
-  .x { margin-left: auto; padding: 3px 9px; font-size: 12.5px; }
+  .x { margin-left: auto; padding: 3px 10px; font-size: 12.5px; }
 
   #feed-filter { margin-left: auto; display: inline-flex; gap: 4px; text-transform: none; letter-spacing: 0; }
-  #feed-filter button { padding: 2px 8px; font-size: 12px; border-radius: 6px; }
+  #feed-filter button { padding: 2px 9px; font-size: 12px; border-radius: 999px; }
   #feed { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; font-size: 13px; }
-  #feed li { padding: 6px 0 6px 10px; border-left: 3px solid var(--line); margin-bottom: 4px; cursor: pointer; }
-  #feed li:hover { background: #0f1828; }
+  #feed li { padding: 7px 6px 7px 10px; border-left: 3px solid var(--line); margin-bottom: 4px; cursor: pointer; border-radius: 0 8px 8px 0; }
+  #feed li:hover { background: var(--hover); }
   #feed li .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; font-size: 12px; }
   #feed li[data-k="ai"], #feed li[data-k="dispatch"] { border-left-color: var(--alert); }
   #feed li[data-k="watch"] { border-left-color: var(--watch); }
-  #feed li[data-k="dtc"] { border-left-color: #b91c1c; }
+  #feed li[data-k="dtc"] { border-left-color: var(--dtc); }
   #feed li[data-k="repair"], #feed li[data-k="service"] { border-left-color: var(--svc); }
-  #feed li[data-k="esim"] { border-left-color: var(--cA); }
-  #feed li[data-k="congest"] { border-left-color: #f97316; }
+  #feed li[data-k="esim"] { border-left-color: var(--cB); }
+  #feed li[data-k="congest"] { border-left-color: var(--congest); }
   #feed li[data-k="p5g"] { border-left-color: var(--slice); }
-  #feed li[data-k="agent"] { border-left-color: var(--brand); background: #140b10; }
+  #feed li[data-k="agent"] { border-left-color: var(--brand); background: var(--agent-bg); }
 
   /* vehicle card */
   #vehicle[hidden] { display: none; }
@@ -131,30 +163,31 @@
   .pid b { display: block; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
   .pid canvas { display: block; width: 100%; height: 28px; margin-top: 2px; }
   .risk { display: grid; grid-template-columns: 128px 1fr 40px; gap: 4px 8px; align-items: center; font-size: 12.5px; }
-  .risk .t { height: 8px; border-radius: 4px; background: #141e31; position: relative; overflow: hidden; }
+  .risk .t { height: 8px; border-radius: 4px; background: var(--track); position: relative; overflow: hidden; }
   .risk .t i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
   .risk .v { text-align: right; font-variant-numeric: tabular-nums; }
   .profiles { display: grid; gap: 4px; font-size: 12.5px; }
-  .profiles div { display: grid; grid-template-columns: 18px 92px 1fr 64px; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 6px; }
-  .profiles div.on { background: #13203a; }
-  .profiles .t { height: 6px; border-radius: 3px; background: #141e31; position: relative; overflow: hidden; }
+  .profiles div { display: grid; grid-template-columns: 18px 92px 1fr 64px; gap: 6px; align-items: center; padding: 4px 6px; border-radius: 8px; }
+  .profiles div.on { background: var(--on-row); }
+  .profiles .t { height: 6px; border-radius: 3px; background: var(--track); position: relative; overflow: hidden; }
   .profiles .t i { position: absolute; inset: 0 auto 0 0; }
   .profiles .v { text-align: right; font-variant-numeric: tabular-nums; }
-  .forecast { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #1b1420; border: 1px solid #4a2333; font-size: 13.5px; }
-  .forecast.ok { background: #0f1c18; border-color: #1f4436; }
+  .forecast { margin: 8px 0 0; padding: 9px 11px; border-radius: 10px; background: var(--fc-bg); border: 1px solid var(--fc-line); font-size: 13.5px; }
+  .forecast.ok { background: var(--fc-ok-bg); border-color: var(--fc-ok-line); }
   .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .actions button, .actions select { font-size: 13px; padding: 5px 9px; }
+  .actions button, .actions select { font-size: 13px; padding: 5px 10px; }
 
-  footer { margin-top: 22px; font-size: 12.5px; color: var(--muted); }
+  footer { margin-top: 24px; font-size: 12.5px; color: var(--muted); }
   footer p { margin: 4px 0; }
 
   /* ---- full view ---- */
-  #fill-bar { display: none; position: fixed; top: 12px; right: 12px; z-index: 10; gap: 6px; padding: 6px; border-radius: 12px; background: rgba(0, 0, 0, .7); }
-  #fill-bar button { background: rgba(17, 26, 43, .9); padding: 9px 14px; font-size: 15px; }
-  #fill-bar button[aria-pressed="true"] { background: #1b3557; }
-  body.fill { overflow: hidden; }
+  #fill-bar { display: none; position: fixed; top: 12px; right: 12px; z-index: 10; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(0, 0, 0, .7); }
+  #fill-bar button { background: rgba(28, 28, 34, .92); color: #fff; border-color: #3a3a44; padding: 9px 14px; font-size: 15px; }
+  #fill-bar button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); }
+  body[data-brand="generic"] #fill-bar button[aria-pressed="true"] { background: #1b3557; border-color: #1b3557; }
+  body.fill { overflow: hidden; background: #000; }
   body.fill .wrap { max-width: none; padding: 0; }
-  body.fill header, body.fill .toolbar, body.fill #story, body.fill #gitex, body.fill footer, body.fill #info, body.fill #clock { display: none; }
+  body.fill header, body.fill .brandbar, body.fill .toolbar, body.fill #story, body.fill #gitex, body.fill footer, body.fill #info, body.fill #clock { display: none; }
   body.fill .layout { display: block; }
   body.fill #stage { width: 100vw; height: 100vh; aspect-ratio: auto; }
   body.fill #fill-bar { display: flex; }
@@ -165,6 +198,7 @@
 </style>
 </head>
 <body data-brand="etisalat">
+<div class="brandbar"></div>
 <div id="fill-bar" data-inline3d-overlay>
   <button type="button" data-lens="health">Health</button>
   <button type="button" data-lens="network">Network</button>
@@ -173,7 +207,7 @@
 </div>
 <div class="wrap">
   <header>
-    <h1><span>Smart Fleet 3D</span> <span class="chip eti">etisalat edition</span> <small>OBD-II telematics over multi-profile eSIM, slicing and private 5G · concept</small></h1>
+    <h1><span class="t">Smart Fleet 3D</span> <span class="chip eti">etisalat edition</span> <span class="chip2 eti" title="An independent Leia / DisplayXR concept, not made or endorsed by etisalat or e&amp;">Unofficial concept</span> <small>OBD-II telematics over multi-profile eSIM, slicing and private 5G · concept</small></h1>
     <div id="status">Loading…</div>
   </header>
 
@@ -220,12 +254,12 @@
         <h3>etisalat at GITEX GLOBAL 2026, and where it shows up in this demo</h3>
         <div class="sub">GITEX GLOBAL 2026 · 8–11 December · Dubai Exhibition Centre, Expo City Dubai · etisalat: South Hall, stand H1-D10/D05, about 125 demos. Summarised from public coverage; this demo is independent and isn't part of the stand.</div>
         <div class="items">
-          <div class="it"><b>etisalat AIO: agentic AI</b>AIO brings ten capability areas together, from sovereign compute to industrial AI, agentic systems, drones and robotics. <span class="here">Here: the fleet agent books the depot bay, reserves the part the AI diagnosed and hands off the jobs.</span> <a href="https://gulfnews.com/gn-focus/from-vision-to-reality-etisalat-showcases-its-next-chapter-connecting-intelligence-at-gitex-2026-1.500772964">Gulf News</a></div>
-          <div class="it"><b>AI Connect: dynamic network slicing</b>Described as dynamic slicing, workload-aware bandwidth and predictive, self-healing routing. <span class="here">Here: a flagged vehicle's alert data rides a priority slice through congested cells.</span> <a href="https://www.intelligentcio.com/me/2026/11/18/etisalat-builds-a-sovereign-ai-ecosystem-for-the-autonomous-future/">Intelligent CIO</a></div>
-          <div class="it"><b>Private 5G and digital twins</b>On show: the largest private 5G network in the energy industry, and a port digital twin with a live view of connected equipment. <span class="here">Here: private 5G domes over the depots, and the 3D city as the fleet's live twin.</span> <a href="https://gulfnews.com/gn-focus/from-vision-to-reality-etisalat-showcases-its-next-chapter-connecting-intelligence-at-gitex-2026-1.500772964">Gulf News</a></div>
-          <div class="it"><b>M2M Control Centre and connected cars</b>One cloud platform for connected SIMs: lifecycle, usage and cost control, zero-touch connectivity, LTE-M and NB-IoT, vehicle tracking and telematics. <span class="here">Here: the eSIM profile manager, the usage and cost cards.</span> <a href="https://www.eand.ae/en/enterprise-and-government/solutions/m2m-iot-connectivity/m2m-control-center.html">eand.ae</a></div>
-          <div class="it"><b>Emirates Transport and e&amp; enterprise</b>An MoU on connected-vehicle technology: telematics, IoT insights and predictive maintenance, aimed at fewer breakdowns and longer vehicle life. <span class="here">Here: the Vehicle health lens.</span> <a href="https://www.zawya.com/en/press-release/companies-news/emirates-transport-partners-with-e-and-enterprise-to-advance-connected-vehicle-technologies-aeb3p2ry">Zawya</a></div>
-          <div class="it"><b>Dubai RTA at GITEX 2026</b>13 AI initiatives, including Intelligent Monitoring: vehicle and driver data from tracking devices and sensors on one platform. Target: agentic AI across 50% of RTA operations by end-2027. <span class="here">Here: the market this demo speaks to.</span> <a href="https://gulfnews.com/uae/dubai/gitex-global-2026-dubai-rta-unveils-13-ai-initiatives-to-transform-dubai-transport-1.500772933">Gulf News</a></div>
+          <div class="it"><b>etisalat AIO: agentic AI</b>AIO brings ten capability areas together, from sovereign compute to industrial AI, agentic systems, drones and robotics. <span class="here">the fleet agent books the depot bay, reserves the part the AI diagnosed and hands off the jobs.</span> <a href="https://gulfnews.com/gn-focus/from-vision-to-reality-etisalat-showcases-its-next-chapter-connecting-intelligence-at-gitex-2026-1.500772964">Gulf News</a></div>
+          <div class="it"><b>AI Connect: dynamic network slicing</b>Described as dynamic slicing, workload-aware bandwidth and predictive, self-healing routing. <span class="here">a flagged vehicle's alert data rides a priority slice through congested cells.</span> <a href="https://www.intelligentcio.com/me/2026/11/18/etisalat-builds-a-sovereign-ai-ecosystem-for-the-autonomous-future/">Intelligent CIO</a></div>
+          <div class="it"><b>Private 5G and digital twins</b>On show: the largest private 5G network in the energy industry, and a port digital twin with a live view of connected equipment. <span class="here">private 5G domes over the depots, and the 3D city as the fleet's live twin.</span> <a href="https://gulfnews.com/gn-focus/from-vision-to-reality-etisalat-showcases-its-next-chapter-connecting-intelligence-at-gitex-2026-1.500772964">Gulf News</a></div>
+          <div class="it"><b>M2M Control Centre and connected cars</b>One cloud platform for connected SIMs: lifecycle, usage and cost control, zero-touch connectivity, LTE-M and NB-IoT, vehicle tracking and telematics. <span class="here">the eSIM profile manager, the usage and cost cards.</span> <a href="https://www.eand.ae/en/enterprise-and-government/solutions/m2m-iot-connectivity/m2m-control-center.html">eand.ae</a></div>
+          <div class="it"><b>Emirates Transport and e&amp; enterprise</b>An MoU on connected-vehicle technology: telematics, IoT insights and predictive maintenance, aimed at fewer breakdowns and longer vehicle life. <span class="here">the Vehicle health lens.</span> <a href="https://www.zawya.com/en/press-release/companies-news/emirates-transport-partners-with-e-and-enterprise-to-advance-connected-vehicle-technologies-aeb3p2ry">Zawya</a></div>
+          <div class="it"><b>Dubai RTA at GITEX 2026</b>13 AI initiatives, including Intelligent Monitoring: vehicle and driver data from tracking devices and sensors on one platform. Target: agentic AI across 50% of RTA operations by end-2027. <span class="here">the market this demo speaks to.</span> <a href="https://gulfnews.com/uae/dubai/gitex-global-2026-dubai-rta-unveils-13-ai-initiatives-to-transform-dubai-transport-1.500772933">Gulf News</a></div>
         </div>
       </section>
     </main>

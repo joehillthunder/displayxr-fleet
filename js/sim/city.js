@@ -23,9 +23,10 @@ export const CARRIERS = [
 // Coverage, sites and rates are the same simulated values in both editions.
 export const EDITION = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('brand') === 'generic') ? 'generic' : 'etisalat';
 if (EDITION === 'etisalat') {
-  Object.assign(CARRIERS[0], { id: 'etisalat', name: 'etisalat', role: 'home' });
-  Object.assign(CARRIERS[1], { id: 'Partner', name: 'Partner net', role: 'partner' });
-  Object.assign(CARRIERS[2], { id: 'Roaming', name: 'Roaming', role: 'roaming' });
+  // Tier 3 (data) colours of the etisalat design system: the home network wears the brand red.
+  Object.assign(CARRIERS[0], { id: 'etisalat', name: 'etisalat', role: 'home', color: '#e10801' });
+  Object.assign(CARRIERS[1], { id: 'Partner', name: 'Partner net', role: 'partner', color: '#8b7cf6' });
+  Object.assign(CARRIERS[2], { id: 'Roaming', name: 'Roaming', role: 'roaming', color: '#eaaa08' });
 }
 export const CURRENCY = EDITION === 'etisalat' ? { sym: 'AED ', k: 3.6725 } : { sym: '$', k: 1 };   // AED pegged at 3.6725 per USD
 
@@ -68,6 +69,18 @@ export function rsrp(c, x, y) {
   if (c === 1) { const d = Math.hypot(x - RIDGE.x, y - RIDGE.y); if (d < RIDGE.r) best -= 20 * (1 - d / RIDGE.r); }
   return best;
 }
+
+// Map style per edition. The etisalat edition uses a neutral graphite ground (tier 2) so that the
+// only saturated colours on the table are data (tier 3) and the brand red.
+export const MAPSTYLE = EDITION === 'etisalat' ? {
+  bg: '#0b0c0f', contour: 'rgba(255,255,255,0.05)', park: 'rgba(70,150,100,0.14)', river: '#0f2232', riverEdge: 'rgba(140,190,230,0.28)',
+  road: { street: '#23262d', arterial: '#2f333c', highway: '#41464f' }, lane: 'rgba(255,255,255,0.24)', label: 'rgba(255,255,255,0.26)', scale: 'rgba(255,255,255,0.55)',
+  font: '"Inter", "Helvetica Neue", Arial, sans-serif',
+} : {
+  bg: '#0a1020', contour: 'rgba(120,140,190,0.13)', park: 'rgba(46,120,80,0.18)', river: '#123a5c', riverEdge: 'rgba(80,160,230,0.35)',
+  road: { street: '#25324a', arterial: '#2f3d56', highway: '#3a4a66' }, lane: 'rgba(255,214,120,0.22)', label: 'rgba(141,155,181,0.42)', scale: 'rgba(141,155,181,0.6)',
+  font: 'system-ui, Segoe UI, sans-serif',
+};
 
 export const ROAD = {
   highway: { speed: 88, width: 0.16, color: '#3a4a66' },
@@ -155,23 +168,24 @@ export function route(city, from, to) {
 /** Paint the base map into a 2-D canvas context of size W x H. */
 export function drawBase(city, g, W, H) {
   const px = (x) => (x + MAP.w / 2) / MAP.w * W, py = (y) => (MAP.h / 2 - y) / MAP.h * H, pk = W / MAP.w;
-  g.fillStyle = '#0a1020'; g.fillRect(0, 0, W, H);
+  const M = MAPSTYLE;
+  g.fillStyle = M.bg; g.fillRect(0, 0, W, H);
   // Ridge contours.
-  g.strokeStyle = 'rgba(120,140,190,0.13)'; g.lineWidth = 2;
+  g.strokeStyle = M.contour; g.lineWidth = 2;
   for (let k = 1; k <= 5; k++) { g.beginPath(); g.ellipse(px(RIDGE.x), py(RIDGE.y), RIDGE.r * pk * k / 5, RIDGE.r * pk * k / 6.2, 0.3, 0, Math.PI * 2); g.stroke(); }
   // Parks.
-  g.fillStyle = 'rgba(46,120,80,0.18)';
+  g.fillStyle = M.park;
   for (const [x, y, w, h] of [[-2.1, 2.2, 1.0, 0.6], [1.6, 0.4, 0.8, 0.55], [-4.7, 0.8, 0.9, 0.5]]) g.fillRect(px(x), py(y), w * pk, h * pk);
   // River.
-  g.strokeStyle = '#123a5c'; g.lineWidth = 0.34 * pk; g.lineCap = 'round';
+  g.strokeStyle = M.river; g.lineWidth = 0.34 * pk; g.lineCap = 'round';
   g.beginPath();
   for (let x = -6.2; x <= 6.2; x += 0.1) { const X = px(x), Y = py(riverY(x)); if (x === -6.2) g.moveTo(X, Y); else g.lineTo(X, Y); }
   g.stroke();
-  g.strokeStyle = 'rgba(80,160,230,0.35)'; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = M.riverEdge; g.lineWidth = 2; g.stroke();
   // Roads, widest last so the highway sits on top.
   for (const kind of ['street', 'arterial', 'highway']) {
     const r = ROAD[kind];
-    g.strokeStyle = r.color; g.lineWidth = r.width * pk; g.lineCap = 'round';
+    g.strokeStyle = M.road[kind]; g.lineWidth = r.width * pk; g.lineCap = 'round';
     g.beginPath();
     for (const e of city.live) {
       if (e.kind !== kind) continue;
@@ -180,17 +194,17 @@ export function drawBase(city, g, W, H) {
     }
     g.stroke();
     if (kind === 'highway') {
-      g.strokeStyle = 'rgba(255,214,120,0.22)'; g.lineWidth = 1.5; g.setLineDash([10, 10]); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = M.lane; g.lineWidth = 1.5; g.setLineDash([10, 10]); g.stroke(); g.setLineDash([]);
     }
   }
   // District names, faint, painted into the ground.
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `600 ${Math.round(0.2 * pk)}px system-ui, Segoe UI, sans-serif`;
-  g.fillStyle = 'rgba(141,155,181,0.42)';
+  g.font = `600 ${Math.round(0.2 * pk)}px ${M.font}`;
+  g.fillStyle = M.label;
   for (const d of DISTRICTS) { g.save(); g.translate(px(d.x), py(d.y)); g.fillText(d.name.split('').join(' '), 0, 0); g.restore(); }
   // 1 km scale bar.
-  g.fillStyle = 'rgba(141,155,181,0.6)'; g.fillRect(px(-5.8), py(-3.72), pk, 3);
-  g.font = `500 ${Math.round(0.14 * pk)}px system-ui, Segoe UI, sans-serif`; g.textAlign = 'left';
+  g.fillStyle = M.scale; g.fillRect(px(-5.8), py(-3.72), pk, 3);
+  g.font = `500 ${Math.round(0.14 * pk)}px ${M.font}`; g.textAlign = 'left';
   g.fillText('1 km', px(-5.8) + pk + 8, py(-3.72));
 }
 

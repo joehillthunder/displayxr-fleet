@@ -39,7 +39,7 @@ each DisplayXR rule.
   - Alert-data p95: 85 and 95 ms on the slice, against 284 and 266 ms best effort.
   - Over 1 s: 4 vs 40 and 14 vs 41.
   - Early in a session the gap is smaller, because few congestion surges have happened yet.
-- **Testing gotchas.** cdp.py profiles cache modules, so use a fresh `--port`. Ring and mesh
+- **Testing gotchas.** cdp.py profiles cache modules, so use a fresh `--port`. Its `--step` runs before the shot with the same index, not after. Ring and mesh
   `visible` must be a real boolean: three.js treats `undefined` as visible.
 - Payload sizes, per-MB rates and the latency model are assumptions; they're stated in the README. Keep them labelled
   "illustrative".
@@ -58,6 +58,25 @@ each DisplayXR rule.
 - Move content, never the eyes. Picking uses `pickCam` (midpoint between the eyes).
 - Labels are sprites with `depthTest: false`, drawn last.
 - Log `[fleet] firstWoven woven=… confirmed=…` and `[fleet] frames=…` every 5 s; displayxr-compat parses both.
+
+## Models and design (2026-12-10)
+
+- **Tripo models** live in `assets/models` and are listed in `assets/manifest.json`.
+  - Pipeline: `python tools/run_jobs.py`, then `python tools/prep_assets.py`. Raw GLBs go to
+    `assets/_raw`, which is git-ignored.
+  - Prompts must stay brand-free: no logos, liveries or real landmarks.
+  - `YAW` in prep_assets.py: van 0 and depot 0, the rest -90.
+  - `models.js` wraps each model to z-up with its front along +x, and `place()` scales it by
+    length, width or height.
+- **Vehicles** keep their texture. Status is shown by emissive tint plus a puck; don't recolour
+  the base map.
+- **Buildings** come from `FleetScene.buildCity`: seeded, grouped by district, lower in the near
+  (south) rows for the pop-out budget, and kept clear of masts, depots and the river.
+- **Design tokens** come in three tiers; see the README. The etisalat edition is a light shell
+  around a black stage.
+  - Never add a background, radius or shadow to `.stage-wrap` or its ancestors. Only `body` has a
+    background.
+  - The "Unofficial concept" chip stays in the header.
 
 ## Testing
 
