@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<!-- Non-blocking: a stylesheet in the head would hold the app's module scripts until it loads (an offline booth would never start). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Smart Fleet 3D · etisalat edition: OBD-II telematics over eSIM (DisplayXR concept)</title>
 <meta name="description" content="A concept demo: a 24-vehicle fleet's OBD-II data with AI that predicts failures before the trouble code sets, and multi-profile eSIM connectivity that learns coverage and switches carriers ahead of dead zones, in glasses-free 3D on DisplayXR.">

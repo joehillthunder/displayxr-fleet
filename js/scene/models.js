@@ -4,8 +4,7 @@
 
    Loading is optional: if the manifest or a file is missing, the scene keeps its procedural shapes. */
 
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+// The loaders are imported on demand, so a slow CDN delays only the models, never the app's start.
 
 export async function loadModels(THREE, base = 'assets/') {
   let man;
@@ -14,6 +13,7 @@ export async function loadModels(THREE, base = 'assets/') {
     if (!r.ok) return null;
     man = await r.json();
   } catch { return null; }
+  const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/draco/gltf/');
   const loader = new GLTFLoader().setDRACOLoader(draco);
   const out = {};
