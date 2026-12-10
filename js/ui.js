@@ -2,7 +2,7 @@
    vehicle's card (live PIDs, the AI's evidence and forecast, the eSIM's profiles). Everything is
    read from the simulation's live state; nothing here invents a number. */
 
-import { CARRIERS, DISTRICTS, RSRP_USABLE } from './sim/city.js';
+import { CARRIERS, DISTRICTS, RSRP_USABLE, EDITION, CURRENCY } from './sim/city.js';
 import { COMPONENTS } from './sim/ai.js';
 import { FAULTS, FAULT_TYPES } from './sim/obd.js';
 import { LEVEL_COLOR } from './scene/fleetscene.js';
@@ -11,19 +11,23 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const clock = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 const pct = (x, d = 1) => (x * 100).toFixed(d) + '%';
+const money = (usd) => `${CURRENCY.sym}${(usd * CURRENCY.k).toFixed(2)}`;
+const ms = (x) => x == null ? '–' : x >= 1000 ? (x / 1000).toFixed(1) + ' s' : Math.round(x) + ' ms';
+const HOME = CARRIERS[0].name;
 const bar = (label, frac, color, value) => `<div><span>${label}</span><span class="t"><i style="width:${Math.max(0, Math.min(100, frac * 100)).toFixed(1)}%;background:${color}"></i></span><span class="v">${value}</span></div>`;
 
 export const LENS_TEXT = {
   health: ['Vehicle health', `<p>Every vehicle stands on its <b>AI risk</b>: the taller the column, the closer it comes to you. The AI learns what a healthy engine reads at each operating point, and each vehicle's own normal, then watches for drift in four systems: charging, cooling, ignition and fuel trim.</p>
     <p>It flags a fault, forecasts when the ECU's limit will be hit, and sends the vehicle to a depot <b>before</b> the trouble code sets. The dashed line is its route.</p>`],
   network: ['eSIM network', `<p>Every modem scans all three networks and reports in. The coloured ground is the <b>coverage map the fleet learned</b> from those scans: the best carrier per 250 m cell. Red cells are dead for all three. Masts are cell sites.</p>
-    <p>Vehicles show their active eSIM profile. When the learned map says the road ahead goes dark on a carrier, the fleet's eIM <b>switches profile before the drop</b>. It also leaves the pricey roaming profile once a cheaper one is solid.</p>`],
+    <p>Vehicles show their active eSIM profile. When the learned map says the road ahead goes dark on a carrier, the fleet's eIM <b>switches profile before the drop</b>. It also leaves the pricey roaming profile once a cheaper one is solid.</p>
+    <p>Orange rings mark <b>congested cells</b> (an event, a shift change). Vehicles the AI has flagged ride a <b>priority network slice</b> on ${HOME}, so their alert data doesn't queue there. The domes over the depots are <b>private 5G</b>, where each vehicle unloads its full trip log at no cellular cost.</p>`],
   data: ['Data flow', `<p>Column height is each vehicle's live uplink rate. A healthy vehicle sends a <b>sparse heartbeat</b>. The AI's watch and alert levels raise the rate for the implicated PIDs only, and a trouble code sends a freeze frame.</p>
     <p>With no signal, data waits in a store-and-forward buffer and flushes on reconnect (the blue packets). Each packet flies to a site of the carrier it actually went out on.</p>`],
 };
 
 export function legendHtml(lens) {
-  if (lens === 'network') return CARRIERS.map((c) => `<i style="background:${c.color}"></i>${c.id} ${c.role}`).join('') + '<i style="background:#fff"></i>switching<i style="background:#64748b"></i>no service';
+  if (lens === 'network') return CARRIERS.map((c) => `<i style="background:${c.color}"></i>${EDITION === 'etisalat' ? c.name : c.id + ' ' + c.role}`).join('') + '<i style="background:#fff"></i>switching<i style="background:#64748b"></i>no service<i style="background:#f97316"></i>congested cell<i style="background:#f472b6"></i>priority slice';
   if (lens === 'data') return '<i style="background:#5eead4"></i>heartbeat<i style="background:#fbbf24"></i>watch<i style="background:#fb7185"></i>alert<i style="background:#60a5fa"></i>buffer flush';
   return `<i style="background:${LEVEL_COLOR.ok}"></i>healthy<i style="background:${LEVEL_COLOR.watch}"></i>watch<i style="background:${LEVEL_COLOR.alert}"></i>alert<i style="background:${LEVEL_COLOR.service}"></i>in service`;
 }
@@ -38,11 +42,18 @@ export function renderStory(s) {
   $('k-up-bars').innerHTML = bar('Smart eSIM', s.uptime, 'var(--cA)', pct(s.uptime)) + bar('Single carrier', s.singleUptime, '#64748b', pct(s.singleUptime));
   $('k-mb').textContent = `${s.mbMonth.toFixed(1)} MB`;
   const mx = Math.max(s.naiveMbMonth, 1e-6);
-  $('k-mb-bars').innerHTML = bar('Adaptive', s.mbMonth / mx, 'var(--accent-2)', `$${s.costMonth.toFixed(2)}`) + bar('Always-on 1 Hz', 1, '#64748b', `$${s.naiveCostMonth.toFixed(2)}`)
+  $('k-mb-bars').innerHTML = bar('Adaptive', s.mbMonth / mx, 'var(--accent-2)', money(s.costMonth)) + bar('Always-on 1 Hz', 1, '#64748b', money(s.naiveCostMonth))
     + `<div style="grid-template-columns:1fr"><span>${pct(s.saved, 0)} less data than streaming every PID each second; cost uses illustrative per-MB rates</span></div>`;
-  const tot = s.switches.predictive + s.switches.reactive + s.switches.cost;
+  const t = s.telco;
+  $('k-lat').textContent = t.n ? ms(t.p95) : '–';
+  const lm = Math.max(t.p95 || 0, t.p95be || 0, 1);
+  $('k-lat-bars').innerHTML = t.n ? bar('Priority slice', (t.p95 || 0) / lm, '#f472b6', ms(t.p95)) + bar('Best effort', (t.p95be || 0) / lm, '#64748b', ms(t.p95be)) : '';
+  $('k-lat-vs').innerHTML = t.n
+    ? `p95 over the last <b>${t.n}</b> alert and freeze-frame packets, <b>${t.sliced}</b> on the slice, <b>${t.congestedPk}</b> from congested cells. Over 1 s: <b>${t.over1}</b> vs <b>${t.over1be}</b> best effort. Latency model illustrative.`
+    : 'Starts with the first AI alert: flagged vehicles get a priority slice.';
+  const tot = s.switches.predictive + s.switches.reactive + s.switches.cost + s.switches.slice;
   $('k-sw').textContent = String(tot);
-  $('k-sw-vs').innerHTML = `<b>${s.switches.predictive}</b> predictive · <b>${s.switches.reactive}</b> fallback · <b>${s.switches.cost}</b> cost-saving<br>Coverage learned on <b>${pct(s.cells / Math.max(1, s.cellsTotal), 0)}</b> of road cells from ${s.reports.toLocaleString('en-US')} modem scans`;
+  $('k-sw-vs').innerHTML = `<b>${s.switches.predictive}</b> predictive · <b>${s.switches.reactive}</b> fallback · <b>${s.switches.cost}</b> cost-saving · <b>${s.switches.slice}</b> to the slice<br>Coverage learned on <b>${pct(s.cells / Math.max(1, s.cellsTotal), 0)}</b> of road cells from ${s.reports.toLocaleString('en-US')} modem scans`;
 }
 
 export function renderFleetNow(s) {
@@ -52,6 +63,8 @@ export function renderFleetNow(s) {
     <div><dt>Risk</dt><dd><span class="dot" style="background:${LEVEL_COLOR.ok}"></span>${s.levels.ok} <span class="dot" style="background:${LEVEL_COLOR.watch};margin-left:6px"></span>${s.levels.watch} <span class="dot" style="background:${LEVEL_COLOR.alert};margin-left:6px"></span>${s.levels.alert}</dd></div>
     <div><dt>Active profile</dt><dd>${CARRIERS.map((c, i) => `<span class="dot" style="background:${c.color};margin-left:${i ? 6 : 0}px"></span>${s.onCarrier[i]}`).join(' ')}</dd></div>
     <div><dt>Queued offline</dt><dd>${s.bufferKB.toFixed(1)} KB</dd></div>
+    <div><dt>Priority slice · congested cells</dt><dd><span class="dot" style="background:#f472b6"></span>${s.sliceOn} · <span class="dot" style="background:#f97316"></span>${s.telco.congestedNow}</dd></div>
+    <div><dt>Depot private 5G</dt><dd>${s.telco.p5gMB.toFixed(1)} MB · ${s.telco.p5gVisits} visits</dd></div>
     <div><dt>Sim time</dt><dd>${clock(s.simT)}</dd></div>`;
 }
 
@@ -63,9 +76,10 @@ export function setupFeed(onPick) {
     for (const x of document.querySelectorAll('#feed-filter button')) x.setAttribute('aria-pressed', String(x === b));
     redrawFeed();
   };
-  $('feed').onclick = (e) => { const li = e.target.closest('li'); if (li) onPick(+li.dataset.v); };
+  $('feed').onclick = (e) => { const li = e.target.closest('li'); if (li && +li.dataset.v >= 0) onPick(+li.dataset.v); };
 }
-const passes = (e) => feedFilter === 'all' || (feedFilter === 'esim' ? e.kind === 'esim' : e.kind !== 'esim');
+const NET = new Set(['esim', 'congest', 'p5g']);
+const passes = (e) => feedFilter === 'all' || (feedFilter === 'net' ? NET.has(e.kind) : feedFilter === 'agent' ? e.kind === 'agent' : !NET.has(e.kind) && e.kind !== 'agent');
 function li(e, t0) { return `<li data-k="${e.kind}" data-v="${e.v}"><span class="t">${clock(e.t - t0)}</span>${esc(e.text)}</li>`; }
 let feedT0 = 0;
 export function addFeed(e, t0) {
@@ -154,5 +168,5 @@ export function renderVehicle(fleet, idx, handlers) {
   }).join('');
   const sent = (m.bytes[0] + m.bytes[1] + m.bytes[2]) / 1000;
   const mode = v.mission === 'service' ? 'parked' : ai.level === 'alert' ? 'alert stream, 1 Hz on the implicated PIDs' : ai.level === 'watch' ? 'watch, every 5 s on the implicated PIDs' : 'heartbeat every 60 s, GPS every 10 s';
-  $('vc-tx').innerHTML = `Telemetry: ${mode}. Sent ${sent.toFixed(1)} KB (always-on would be ${(m.naiveBytes / 1000).toFixed(0)} KB). Switches ${m.switches.predictive}/${m.switches.reactive}/${m.switches.cost} (pred/fallback/cost)${m.buffer ? ` · <b>${(m.buffer / 1000).toFixed(1)} KB queued</b>` : ''}.`;
+  $('vc-tx').innerHTML = `Telemetry: ${mode}. Sent ${sent.toFixed(1)} KB (always-on would be ${(m.naiveBytes / 1000).toFixed(0)} KB). Switches ${m.switches.predictive}/${m.switches.reactive}/${m.switches.cost}/${m.switches.slice} (pred/fallback/cost/slice) · ${v.slice ? (m.active === 0 ? '<b style="color:#f472b6">priority slice</b>' : `priority slice pending (on ${esc(CARRIERS[m.active].name)})`) : 'best effort'}${m.buffer ? ` · <b>${(m.buffer / 1000).toFixed(1)} KB queued</b>` : ''}.`;
 }

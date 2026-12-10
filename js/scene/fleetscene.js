@@ -80,6 +80,7 @@ export class FleetScene {
     });
 
     // Depots.
+    this.domes = [];
     for (const d of fleet.city.depots) {
       const g = new THREE.Group();
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.0065, 0.0042, 0.0022), new THREE.MeshStandardMaterial({ color: 0x2a3b5c, emissive: 0x16243d, roughness: 0.6 }));
@@ -89,6 +90,12 @@ export class FleetScene {
       const tag = label(THREE, d.name, { height: 0.0036, color: '#9cc3ff', bg: 'rgba(6,10,20,0.7)' });
       tag.position.set(0, -0.0045, 0.004); g.add(tag);
       g.position.set(d.x * S + 0.004, d.y * S + 0.0035, 0);
+      // Private 5G over the depot yard: a low wireframe dome, network lens only.
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf472b6, wireframe: true, transparent: true, opacity: 0.35, depthWrite: false }));
+      dome.rotation.x = Math.PI / 2; dome.scale.set(1, 0.45, 1); dome.visible = false; g.add(dome);
+      const dtag = label(THREE, 'private 5G', { height: 0.003, color: '#f9a8d4', bg: 'rgba(6,10,20,0.7)' });
+      dtag.position.set(0, 0.0052, 0.0052); dtag.visible = false; g.add(dtag);
+      this.domes.push(dome, dtag);
       this.spin.add(g);
     }
 
@@ -138,6 +145,7 @@ export class FleetScene {
     this.lens = name;
     this.cov.visible = name === 'network';
     for (const t of this.towers) { t.userData.ring.visible = name !== 'health'; t.userData.tag.visible = name !== 'health'; }
+    for (const d of this.domes) d.visible = name === 'network';
     this.covVersion = -1;
   }
 
@@ -246,12 +254,13 @@ export class FleetScene {
     this.covClock += dt;
     if (this.cov.visible && this.covClock > 0.5 && f.coverage.version !== this.covVersion) { this.covClock = 0; this.covVersion = f.coverage.version; this.drawCoverage(); }
 
-    for (const t of this.towers) {
-      const u = t.userData;
-      const k = ((time * 0.6 + u.phase) % 1);
-      u.ring.scale.setScalar(1 + k * 3.5);
-      u.ring.material.opacity = 0.55 * (1 - k);
-    }
+    this.towers.forEach((t, i) => {
+      const u = t.userData, hot = f.telco.congested(i);
+      const k = ((time * (hot ? 1.4 : 0.6) + u.phase) % 1);
+      u.ring.scale.setScalar(1 + k * (hot ? 5 : 3.5));
+      u.ring.material.opacity = (hot ? 0.85 : 0.55) * (1 - k);
+      u.ring.material.color.set(hot ? 0xf97316 : CARRIERS[TOWERS[i].c].color);
+    });
 
     f.vehicles.forEach((v, i) => {
       const c = this.cars[i];
@@ -282,8 +291,9 @@ export class FleetScene {
       c.col.material.color.copy(colCol); c.cap.material.color.copy(colCol);
       if (v.mission === 'to-depot') { const k = 0.6 + 0.4 * Math.sin(time * 6); c.cap.scale.setScalar(0.8 + k * 0.6); } else c.cap.scale.setScalar(1);
 
-      c.ring.visible = i === this.selected || i === this.hovered;
-      c.ring.material.color.set(i === this.selected ? 0xffffff : 0x94a3b8);
+      const sliced = this.lens !== 'health' && !!v.slice && v.modem.active === 0;
+      c.ring.visible = i === this.selected || i === this.hovered || sliced;
+      c.ring.material.color.set(i === this.selected ? 0xffffff : i === this.hovered ? 0x94a3b8 : 0xf472b6);
       if (c.ring.visible) c.ring.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
 
       // Labels: rebuild the sprite only when its text changes.

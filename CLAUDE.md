@@ -17,10 +17,16 @@ each DisplayXR rule.
 ## Honesty rules
 
 - **The fleet, city, carriers and faults are simulated; say so.**
-  - The carriers are "Carrier A/B/C".
-  - Use no real carrier, eSIM vendor or telematics brand names or logos.
-  - Keep the footer and README disclaimers.
-- **The AI never reads `v.fault`.** `ai.js` sees only `v.pid` and the operating point. Keep it that
+  - **Editions.** On 2026-12-09 the user asked for an etisalat (telco) edition. It is now the
+    default, and `?brand=generic` keeps carriers A/B/C. Edition naming lives only in `city.js`
+    (`EDITION`, `CURRENCY`) and in `.eti` / `.gen` elements.
+  - **Naming.** Name etisalat as text only, with no logo files. Use no other real carrier, eSIM
+    vendor or telematics brand.
+  - **What the page may claim.** Only what the README's sources say: AIO, AI Connect slicing,
+    private 5G, M2M Control Centre, the Emirates Transport MoU, and GITEX 2026 stand facts. Don't
+    present eSIM switching, CAMARA or RedCap as an etisalat offer; the sources don't mention them.
+  - **Disclaimers.** Keep the footer and README ones, including "independent, not endorsed".
+- **The AI and the fleet agent never read `v.fault`.** `ai.js` sees only `v.pid` and the operating point. Keep it that
   way: the "caught before the DTC" claim depends on it.
 - **No hard-coded results.** Every number on the page comes from `Fleet.stats()` or live state. If
   you change the sim, rerun `tools/simtest.html` and quote what it prints.
@@ -29,7 +35,13 @@ each DisplayXR rule.
   - Average warning before the DTC: 7.3 and 9.3 min.
   - Smart eSIM connected 98.1% against 77.9% and 81.1% for a single carrier; about 90% less data
     than always-on.
-- Payload sizes and per-MB rates are assumptions; they're stated in the README. Keep them labelled
+- Telco run, 2026-12-09, same seeds: fleet figures unchanged; uptime 98.1%.
+  - Alert-data p95: 85 and 95 ms on the slice, against 284 and 266 ms best effort.
+  - Over 1 s: 4 vs 40 and 14 vs 41.
+  - Early in a session the gap is smaller, because few congestion surges have happened yet.
+- **Testing gotchas.** cdp.py profiles cache modules, so use a fresh `--port`. Ring and mesh
+  `visible` must be a real boolean: three.js treats `undefined` as visible.
+- Payload sizes, per-MB rates and the latency model are assumptions; they're stated in the README. Keep them labelled
   "illustrative".
 
 ## DisplayXR rules (don't break these)

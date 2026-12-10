@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Smart Fleet 3D: OBD-II telematics over eSIM (DisplayXR concept)</title>
+<title>Smart Fleet 3D · etisalat edition: OBD-II telematics over eSIM (DisplayXR concept)</title>
 <meta name="description" content="A concept demo: a 24-vehicle fleet's OBD-II data with AI that predicts failures before the trouble code sets, and multi-profile eSIM connectivity that learns coverage and switches carriers ahead of dead zones, in glasses-free 3D on DisplayXR.">
 <style>
   :root {
@@ -23,7 +23,19 @@
     --cA: #2dd4bf;
     --cB: #a78bfa;
     --cC: #f59e0b;
+    --brand: #e00800;     /* approximate operator red, for chrome only; data colours stay as they are */
+    --slice: #f472b6;
   }
+  body[data-brand="generic"] .eti, body[data-brand="etisalat"] .gen { display: none !important; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--brand); color: #fff; background: rgba(224, 8, 0, .18); vertical-align: 3px; }
+  #gitex { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--brand); border-radius: 12px; padding: 12px 14px 6px; }
+  #gitex > h3 { margin: 0 0 2px; font-size: 15px; }
+  #gitex > .sub { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  #gitex .items { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  #gitex .it { font-size: 13px; border-left: 2px solid #3a2330; padding: 2px 0 6px 10px; }
+  #gitex .it b { display: block; font-size: 13.5px; }
+  #gitex .it .here { color: var(--accent-2); }
+  #gitex .it a { font-size: 12px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   a { color: var(--accent); }
@@ -71,14 +83,14 @@
   kbd { font: 11.5px ui-monospace, Consolas, monospace; background: #172235; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 
   /* ---- story strip under the stage ---- */
-  #story { margin-top: 12px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  #story { margin-top: 12px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .card h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
   .card .hero { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .card .vs { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .card .vs b { color: var(--text); font-weight: 600; }
   .bars { margin-top: 6px; display: grid; gap: 3px; }
-  .bars div { display: grid; grid-template-columns: 82px 1fr 52px; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+  .bars div { display: grid; grid-template-columns: 82px 1fr 74px; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
   .bars .t { height: 7px; border-radius: 4px; background: #141e31; position: relative; overflow: hidden; }
   .bars .t i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
   .bars .v { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -108,6 +120,9 @@
   #feed li[data-k="dtc"] { border-left-color: #b91c1c; }
   #feed li[data-k="repair"], #feed li[data-k="service"] { border-left-color: var(--svc); }
   #feed li[data-k="esim"] { border-left-color: var(--cA); }
+  #feed li[data-k="congest"] { border-left-color: #f97316; }
+  #feed li[data-k="p5g"] { border-left-color: var(--slice); }
+  #feed li[data-k="agent"] { border-left-color: var(--brand); background: #140b10; }
 
   /* vehicle card */
   #vehicle[hidden] { display: none; }
@@ -139,7 +154,7 @@
   #fill-bar button[aria-pressed="true"] { background: #1b3557; }
   body.fill { overflow: hidden; }
   body.fill .wrap { max-width: none; padding: 0; }
-  body.fill header, body.fill .toolbar, body.fill #story, body.fill footer, body.fill #info, body.fill #clock { display: none; }
+  body.fill header, body.fill .toolbar, body.fill #story, body.fill #gitex, body.fill footer, body.fill #info, body.fill #clock { display: none; }
   body.fill .layout { display: block; }
   body.fill #stage { width: 100vw; height: 100vh; aspect-ratio: auto; }
   body.fill #fill-bar { display: flex; }
@@ -149,7 +164,7 @@
   }
 </style>
 </head>
-<body>
+<body data-brand="etisalat">
 <div id="fill-bar" data-inline3d-overlay>
   <button type="button" data-lens="health">Health</button>
   <button type="button" data-lens="network">Network</button>
@@ -158,7 +173,7 @@
 </div>
 <div class="wrap">
   <header>
-    <h1><span>Smart Fleet 3D</span> <small>OBD-II telematics over multi-profile eSIM · concept</small></h1>
+    <h1><span>Smart Fleet 3D</span> <span class="chip eti">etisalat edition</span> <small>OBD-II telematics over multi-profile eSIM, slicing and private 5G · concept</small></h1>
     <div id="status">Loading…</div>
   </header>
 
@@ -197,7 +212,21 @@
         <div class="card"><h3>Faults caught early</h3><div class="hero" id="k-caught">–</div><div class="vs" id="k-caught-vs"></div></div>
         <div class="card"><h3>Connected time</h3><div class="hero" id="k-up">–</div><div class="bars" id="k-up-bars"></div></div>
         <div class="card"><h3>Uplink per vehicle-month</h3><div class="hero" id="k-mb">–</div><div class="bars" id="k-mb-bars"></div></div>
+        <div class="card"><h3>Alert data latency (p95)</h3><div class="hero" id="k-lat">–</div><div class="bars" id="k-lat-bars"></div><div class="vs" id="k-lat-vs"></div></div>
         <div class="card"><h3>eSIM profile switches</h3><div class="hero" id="k-sw">–</div><div class="vs" id="k-sw-vs"></div></div>
+      </section>
+
+      <section id="gitex" class="eti" aria-label="etisalat at GITEX GLOBAL 2026">
+        <h3>etisalat at GITEX GLOBAL 2026, and where it shows up in this demo</h3>
+        <div class="sub">GITEX GLOBAL 2026 · 8–11 December · Dubai Exhibition Centre, Expo City Dubai · etisalat: South Hall, stand H1-D10/D05, about 125 demos. Summarised from public coverage; this demo is independent and isn't part of the stand.</div>
+        <div class="items">
+          <div class="it"><b>etisalat AIO: agentic AI</b>AIO brings ten capability areas together, from sovereign compute to industrial AI, agentic systems, drones and robotics. <span class="here">Here: the fleet agent books the depot bay, reserves the part the AI diagnosed and hands off the jobs.</span> <a href="https://gulfnews.com/gn-focus/from-vision-to-reality-etisalat-showcases-its-next-chapter-connecting-intelligence-at-gitex-2026-1.500772964">Gulf News</a></div>
+          <div class="it"><b>AI Connect: dynamic network slicing</b>Described as dynamic slicing, workload-aware bandwidth and predictive, self-healing routing. <span class="here">Here: a flagged vehicle's alert data rides a priority slice through congested cells.</span> <a href="https://www.intelligentcio.com/me/2026/11/18/etisalat-builds-a-sovereign-ai-ecosystem-for-the-autonomous-future/">Intelligent CIO</a></div>
+          <div class="it"><b>Private 5G and digital twins</b>On show: the largest private 5G network in the energy industry, and a port digital twin with a live view of connected equipment. <span class="here">Here: private 5G domes over the depots, and the 3D city as the fleet's live twin.</span> <a href="https://gulfnews.com/gn-focus/from-vision-to-reality-etisalat-showcases-its-next-chapter-connecting-intelligence-at-gitex-2026-1.500772964">Gulf News</a></div>
+          <div class="it"><b>M2M Control Centre and connected cars</b>One cloud platform for connected SIMs: lifecycle, usage and cost control, zero-touch connectivity, LTE-M and NB-IoT, vehicle tracking and telematics. <span class="here">Here: the eSIM profile manager, the usage and cost cards.</span> <a href="https://www.eand.ae/en/enterprise-and-government/solutions/m2m-iot-connectivity/m2m-control-center.html">eand.ae</a></div>
+          <div class="it"><b>Emirates Transport and e&amp; enterprise</b>An MoU on connected-vehicle technology: telematics, IoT insights and predictive maintenance, aimed at fewer breakdowns and longer vehicle life. <span class="here">Here: the Vehicle health lens.</span> <a href="https://www.zawya.com/en/press-release/companies-news/emirates-transport-partners-with-e-and-enterprise-to-advance-connected-vehicle-technologies-aeb3p2ry">Zawya</a></div>
+          <div class="it"><b>Dubai RTA at GITEX 2026</b>13 AI initiatives, including Intelligent Monitoring: vehicle and driver data from tracking devices and sensors on one platform. Target: agentic AI across 50% of RTA operations by end-2027. <span class="here">Here: the market this demo speaks to.</span> <a href="https://gulfnews.com/uae/dubai/gitex-global-2026-dubai-rta-unveils-13-ai-initiatives-to-transform-dubai-transport-1.500772933">Gulf News</a></div>
+        </div>
       </section>
     </main>
 
@@ -207,14 +236,15 @@
       <div id="lens-text"></div>
       <h2>Fleet now</h2>
       <dl class="grid" id="fleet-now"></dl>
-      <h2>Event feed <span id="feed-filter"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="ai" aria-pressed="false">AI</button><button type="button" data-f="esim" aria-pressed="false">eSIM</button></span></h2>
+      <h2>Event feed <span id="feed-filter"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="ai" aria-pressed="false">AI</button><button type="button" data-f="net" aria-pressed="false">Network</button><button type="button" data-f="agent" aria-pressed="false">Agent</button></span></h2>
       <ul id="feed"></ul>
     </aside>
   </div>
 
   <footer>
-    <p><b>Concept demo</b> by Leia / DisplayXR. <b>The fleet is simulated</b>: 24 vehicles, a fictional city and three fictional carriers. The PIDs are standard SAE J1979 mode-01 OBD-II parameters and the trouble codes are standard generic DTCs; faults are injected and develop gradually.</p>
+    <p><b>Concept demo</b> by Leia / DisplayXR. <b>The fleet is simulated</b>: 24 vehicles, a fictional city and three simulated carrier profiles. The PIDs are standard SAE J1979 mode-01 OBD-II parameters and the trouble codes are standard generic DTCs; faults are injected and develop gradually.</p>
     <p>What runs live in your browser: an online-learning anomaly model per engine system that sees only the PIDs, never the injected fault; trend forecasts to the ECU's limits; a fleet coverage map learned only from modem scans; and an eSIM profile manager in the style of GSMA SGP.32 IoT remote provisioning. Every number on the page is counted as it happens. Data volumes use a stated payload model and per-MB rates are illustrative; see the README.</p>
+    <p class="eti"><b>etisalat edition.</b> An independent concept by Leia / DisplayXR, not an etisalat or e&amp; product, and not endorsed by them. etisalat is a trademark of its owner. The home profile is named after the operator; its coverage, sites, latency and rates here are simulated, not measured. The network services shown (SIM management, priority slicing, private 5G, an agentic assistant) follow etisalat's public descriptions, and their behaviour here is a model. Prices are shown in AED at 3.6725 per USD and are illustrative. Add <code>?brand=generic</code> for the unbranded version.</p>
     <p>Glasses-free 3D with <a href="https://www.npmjs.com/package/@displayxr/inline3d">DisplayXR inline-3D</a> and three.js.</p>
   </footer>
 </div>

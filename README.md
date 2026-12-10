@@ -26,6 +26,26 @@ eSIM. The page shows three things running live in the browser:
    waits in a store-and-forward buffer. Data volume is compared live with streaming every PID once
    a second.
 
+4. **Telco services (etisalat edition).** The page opens in an etisalat edition by default. The
+   home eSIM profile is named after the operator, and four network services, modelled on what
+   etisalat describes publicly, are added:
+   - **Priority network slice.** When the AI alerts on a vehicle, its traffic moves to a priority
+     slice until it's repaired. A slice exists only on the home network, so the eIM also steers a
+     flagged vehicle back to the home profile wherever that profile is solid.
+   - **Cell congestion.** Sites carry background load, with occasional local surges (an event, a
+     shift change). For every alert and freeze-frame packet, the page computes the latency it got
+     and what best effort would have given at the same moment, and shows the p95 of both.
+   - **Depot private 5G.** Each vehicle logs every PID once a second on board. At a depot it
+     uploads the whole log over the depot's private 5G, so the AI gets full-resolution data to
+     retrain on without using cellular data.
+   - **Fleet agent.** After a dispatch, an agent books the depot bay, reserves the part the AI
+     diagnosed (never the injected fault), hands the open jobs to the nearest healthy vehicle and
+     updates ETAs. Its actions are scripted from live state; it isn't a language model.
+
+   A panel under the stage summarises etisalat at GITEX GLOBAL 2026 (8–11 December, Expo City
+   Dubai) and maps each item to the part of the demo that shows it. Add `?brand=generic` for the
+   unbranded version.
+
 Live: https://joehillthunder.github.io/displayxr-fleet/ (once published)
 
 ## Controls
@@ -47,6 +67,7 @@ URL options:
 - `&ff=N` (fast-forward N sim-seconds)
 - `&fill`, `&nosway`, `&paused`
 - `&mono` (skip inline-3D)
+- `&brand=generic` (fictional carriers A/B/C, no operator panel, prices in $)
 
 ## What is real and what is assumed
 
@@ -68,15 +89,42 @@ URL options:
   - **Rates:** illustrative per-MB prices of $0.35 (A), $0.45 (B) and $1.40 (C, roaming). A month
     is 10 h × 22 days.
   - **Switching:** a profile switch takes 6 s, during which the vehicle is offline.
+  - **Latency model (illustrative):** 32 ms base, plus 2.5 ms per dB below -98 dBm, plus a
+    queueing term of 22 ms × u / (1 − u) for best effort or 6 ms for the priority slice, both with
+    exponential jitter. u is the serving site's load.
+  - **Cell load:** a slow swing around a per-site base, plus surges to 92–98% that last 5–11 min.
+    Each site starts a surge with probability 1/2600 per second.
+  - **Currency:** the etisalat edition shows the same illustrative rates in AED, at 3.6725 per USD.
+
+## Sources for the etisalat edition
+
+Read 2026-12-09. The page quotes only what these say.
+
+- etisalat at GITEX GLOBAL 2026: South Hall, stand H1-D10/D05, 8–11 Dec, about 125 demos, AIO, private 5G, a port digital twin.
+  [Gulf News, 7 Dec 2026](https://gulfnews.com/gn-focus/from-vision-to-reality-etisalat-showcases-its-next-chapter-connecting-intelligence-at-gitex-2026-1.500772964)
+- AIO's ten stacks, AI Connect (dynamic slicing, workload-aware bandwidth, self-healing routing),
+  and agentic AI. [Intelligent CIO, 18 Nov 2026](https://www.intelligentcio.com/me/2026/11/18/etisalat-builds-a-sovereign-ai-ecosystem-for-the-autonomous-future/)
+- M2M Control Centre. [eand.ae](https://www.eand.ae/en/enterprise-and-government/solutions/m2m-iot-connectivity/m2m-control-center.html)
+- Connected Cars. [eand.ae](https://www.eand.ae/en/enterprise-and-government/enterprise-solutions/m2m-iot-connectivity/connected-cars.html)
+- Connected Logistics & Transportation. [eand.ae](https://www.eand.ae/en/enterprise-and-government/industry-solutions/logistics-transportation.html)
+- Emirates Transport and e& enterprise MoU (telematics, predictive maintenance).
+  [Zawya](https://www.zawya.com/en/press-release/companies-news/emirates-transport-partners-with-e-and-enterprise-to-advance-connected-vehicle-technologies-aeb3p2ry)
+- Dubai RTA's 13 AI initiatives at GITEX 2026, including Intelligent Monitoring.
+  [Gulf News, 6 Dec 2026](https://gulfnews.com/uae/dubai/gitex-global-2026-dubai-rta-unveils-13-ai-initiatives-to-transform-dubai-transport-1.500772933)
+
+None of these sources mention eSIM profile switching, CAMARA / Open Gateway network APIs or
+RedCap, so the page doesn't say etisalat offers them.
 
 ## Files
 
 - `js/sim/`: `city.js` (roads, radio, routing), `obd.js` (driving, engine, PIDs, faults, DTCs),
   `ai.js` (the predictive-maintenance model), `esim.js` (profiles, coverage learning, switching,
-  telemetry), `fleet.js` (orchestration and statistics), `rng.js`
+  telemetry), `telco.js` (cell load, priority slice, latency, depot private 5G), `fleet.js`
+  (orchestration, the fleet agent and statistics), `rng.js`
 - `js/scene/fleetscene.js`: the 3D city table; `js/ui.js`: the panels; `js/main.js`: the app shell and DisplayXR plumbing
 - `tools/simtest.html`: runs the simulation alone for N sim-hours and prints the statistics
 - `tools/smoke.ps1`, `tools/serve.ps1`: the headless smoke test and a static server
 
 Concept demo by Leia / DisplayXR. It isn't a product, and it doesn't describe any carrier's or
-telematics vendor's actual service.
+telematics vendor's actual service. The etisalat edition is independent and isn't made or endorsed
+by etisalat or e&; etisalat is a trademark of its owner.

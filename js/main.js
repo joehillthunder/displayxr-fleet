@@ -16,7 +16,7 @@ import { createInline3D } from '@displayxr/inline3d';
 import { EyeCamera, EdgeFeather, DepthCursor, raycastHitTest } from '@displayxr/inline3d/three';
 import { Fleet } from './sim/fleet.js';
 import { COMPONENTS } from './sim/ai.js';
-import { CARRIERS } from './sim/city.js';
+import { CARRIERS, EDITION } from './sim/city.js';
 import { FleetScene } from './scene/fleetscene.js';
 import { LENS_TEXT, legendHtml, renderStory, renderFleetNow, setupFeed, addFeed, renderVehicle, clock } from './ui.js';
 
@@ -30,6 +30,8 @@ const cover = $('cover');
 const statusEl = $('status');
 const hoverEl = $('hover');
 const params = new URLSearchParams(location.search);
+document.body.dataset.brand = EDITION;
+if (EDITION === 'generic') document.title = 'Smart Fleet 3D: OBD-II telematics over eSIM (DisplayXR concept)';
 
 // ---- renderer --------------------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -214,7 +216,7 @@ function hoverText(hit) {
   if (!hit) return null;
   const v = fleet.vehicles[hit.object.userData.idx], ai = v.ai, m = v.modem;
   const sys = ai.cause >= 0 ? `${COMPONENTS[ai.cause].label}, risk ${Math.round(ai.risk)}` : `healthy, risk ${Math.round(ai.risk)}`;
-  return `${v.name} · ${Math.round(v.pid.speed)} km/h · ${sys} · ${CARRIERS[m.active].id} ${Math.round(m.rsrp[m.active])} dBm${m.up ? '' : ' (offline)'} · click for details`;
+  return `${v.name} · ${Math.round(v.pid.speed)} km/h · ${sys} · ${CARRIERS[m.active].id} ${Math.round(m.rsrp[m.active])} dBm${m.up ? '' : ' (offline)'}${v.slice && m.active === 0 ? ' · priority slice' : ''} · click for details`;
 }
 
 // ---- frame ---------------------------------------------------------------------------------------
@@ -421,7 +423,7 @@ async function boot() {
   // For automated checks.
   window.fleet = {
     st, sim: fleet, scene: city, select, setLens, inject,
-    state: () => { const s = fleet.stats(); return { ready: true, lens: st.lens, sbs, simT: s.simT, faults: s.faults, flagged: s.flagged, prevented: s.prevented, missed: s.missed, falseAlarms: s.falseAlarms, uptime: +s.uptime.toFixed(4), singleUptime: +s.singleUptime.toFixed(4), saved: +s.saved.toFixed(3), switches: s.switches, selected: st.selected }; },
+    state: () => { const s = fleet.stats(); return { ready: true, edition: EDITION, telco: s.telco, lens: st.lens, sbs, simT: s.simT, faults: s.faults, flagged: s.flagged, prevented: s.prevented, missed: s.missed, falseAlarms: s.falseAlarms, uptime: +s.uptime.toFixed(4), singleUptime: +s.singleUptime.toFixed(4), saved: +s.saved.toFixed(3), switches: s.switches, selected: st.selected }; },
   };
 }
 boot().catch((e) => { console.error(e); setStatus('Could not start: ' + (e?.message || e), 'warn'); const t = $('cover-text'); if (t) t.textContent = 'Could not start: ' + (e?.message || e); });

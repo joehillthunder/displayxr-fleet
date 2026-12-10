@@ -9,6 +9,8 @@
      current carrier fails, the eIM switches it to a carrier the map says will hold.
    - Reactive fallback, when the signal drops somewhere the map hasn't learned yet.
    - Cost-aware. It leaves the pricey roaming profile as soon as a cheaper one is solid again.
+   - Slice-aware. A vehicle the AI has flagged gets a priority slice, which exists only on the home
+     network, so the eIM steers it back to the home profile wherever that profile is solid.
    - Adaptive telemetry. Healthy vehicles send a sparse heartbeat; the AI's risk level raises the
      rate for the implicated PIDs only. Anything sent with no link waits in a store-and-forward
      buffer.
@@ -60,7 +62,7 @@ export function initModem(v, rand) {
     active: 0, state: 'up', switchT: 0, lowT: 0, cheapT: 0, lastSwitch: -1e9,
     rsrp: [-90, -90, -90], scans: [], buffer: 0, bufferPk: 0,
     bytes: [0, 0, 0], naiveBytes: 0, upS: 0, singleUpS: 0, s: 0,
-    switches: { predictive: 0, reactive: 0, cost: 0 },
+    switches: { predictive: 0, reactive: 0, cost: 0, slice: 0 },
     iccidTail: String(Math.floor(rand() * 1e6)).padStart(6, '0'),
     eidTail: Math.floor(rand() * 0xffff).toString(16).toUpperCase().padStart(4, '0'),
   };
@@ -116,6 +118,12 @@ export function modemStep(fleet, v, send, rand, simT) {
         if (ok) { target = cheap; why = 'cost'; detail = `${CARRIERS[cheap].id} at ${Math.round(r[cheap])} dBm, ${(CARRIERS[2].ratePerMB / CARRIERS[cheap].ratePerMB).toFixed(1)}× cheaper per MB`; }
       }
     } else m.cheapT = 0;
+    // 4. Slice: a flagged vehicle belongs on the home network, where its priority slice lives.
+    if (target < 0 && v.slice && cur !== 0 && r[0] >= RSRP_USABLE + 8 && simT - m.lastSwitch > 20) {
+      const pts = fleet.ahead(v);
+      const ok = pts.every((p) => { const L = fleet.coverage.get(p.x, p.y, 0); return L == null || L >= RSRP_USABLE + 3; });
+      if (ok) { target = 0; why = 'slice'; detail = `${CARRIERS[0].id} at ${Math.round(r[0])} dBm; the priority slice is only on the home network`; }
+    }
     if (target >= 0) {
       events.push({ kind: 'esim', why, from: cur, to: target, detail });
       m.active = target; m.state = 'switching'; m.switchT = SWITCH_S; m.lastSwitch = simT; m.lowT = 0; m.cheapT = 0;

@@ -17,6 +17,18 @@ export const CARRIERS = [
   { id: 'B', name: 'Carrier B', role: 'partner', color: '#a78bfa', ratePerMB: 0.45, ref: -61 },
   { id: 'C', name: 'Carrier C', role: 'roaming', color: '#f59e0b', ratePerMB: 1.4, ref: -55 },
 ];
+
+// Edition: the etisalat edition (default) names the home profile after the operator and shows its
+// network services (js/sim/telco.js); ?brand=generic restores the fully fictional carriers.
+// Coverage, sites and rates are the same simulated values in both editions.
+export const EDITION = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('brand') === 'generic') ? 'generic' : 'etisalat';
+if (EDITION === 'etisalat') {
+  Object.assign(CARRIERS[0], { id: 'etisalat', name: 'etisalat', role: 'home' });
+  Object.assign(CARRIERS[1], { id: 'Partner', name: 'Partner net', role: 'partner' });
+  Object.assign(CARRIERS[2], { id: 'Roaming', name: 'Roaming', role: 'roaming' });
+}
+export const CURRENCY = EDITION === 'etisalat' ? { sym: 'AED ', k: 3.6725 } : { sym: '$', k: 1 };   // AED pegged at 3.6725 per USD
+
 export const TOWERS = [
   { c: 0, x: -3.6, y: 1.7 }, { c: 0, x: 0.6, y: -2.3 }, { c: 0, x: 4.4, y: 0.9 }, { c: 0, x: -0.4, y: 2.9 },
   { c: 1, x: -1.1, y: 0.9 }, { c: 1, x: -4.6, y: -2.3 }, { c: 1, x: 3.1, y: -2.0 }, { c: 1, x: 2.0, y: 3.3 },
